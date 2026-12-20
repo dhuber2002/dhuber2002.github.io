@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Aufgaben & Notiz-Zentrale</title>
 <meta name="theme-color" content="#141414">
 <link rel="manifest" href="manifest.webmanifest">
@@ -167,7 +167,7 @@ body.tasks .notesonly{display:none!important}
 #ed [data-tag=kontakt]::before{content:"@";border:2px solid var(--q);color:var(--q)}
 .pop{position:absolute;z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.18);display:flex;gap:4px;padding:4px;flex-wrap:wrap;max-width:94vw}
 .pop button,.pop a{min-height:34px;padding:0 9px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;display:inline-flex;align-items:center;text-decoration:none}
-.menu{position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;display:grid;min-width:200px}
+.menu{max-height:min(70vh,520px);overflow-y:auto;position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;display:grid;min-width:200px}
 .menu button{background:transparent;color:var(--ink);border:0;text-align:left;min-height:40px;font-weight:400}
 .menu button:hover{background:var(--soft)}
 .menu button.dz{color:var(--acc)}
@@ -189,7 +189,7 @@ body.tasks .notesonly{display:none!important}
 <button class="tg" data-t="todo" title="To-do (Strg+1)">☐ To-do</button><button class="tg" data-t="wichtig" title="Wichtig (Strg+2)">! Wichtig</button><button class="tg" data-t="frage" title="Frage (Strg+3)">? Frage</button><button class="tg" data-t="budget" title="Budget (Strg+4)">€</button><button class="tg" data-t="idee" title="Idee (Strg+5)">✦ Idee</button><span class="sep"></span>
 <button data-c="link" title="Link (Strg+K)">Link</button><button data-c="table" title="Tabelle einfügen">Tabelle</button><button data-c="image" title="Bild einfügen">Bild</button><button data-c="dict" id="micBtn" class="hide" title="Diktieren">Diktieren</button>
 <span class="grow"></span>
-<button data-c="sort" data-ai title="Claude schlägt Abschnitt vor">Einordnen</button><button data-c="pagemenu" title="Seite">Seite ⋯</button>
+<button data-c="sort" title="Seite einordnen – mit KI schlägt Claude den Abschnitt vor">Einordnen</button><button data-c="pagemenu" title="Seite">Seite ⋯</button>
 </div>
 <div id="pgin">
 <div id="hint" class="hide"></div>
@@ -255,7 +255,7 @@ body.tasks .notesonly{display:none!important}
 .t3.done .tt{text-decoration:line-through;color:var(--mute)}
 .t3 button{min-height:36px;padding:0 10px;font-size:14px}
 .alert{background:var(--acc2);border-left:4px solid var(--acc);padding:12px 16px;border-radius:4px}
-.lnk{background:none;border:0;color:var(--q);padding:0;min-height:0;font-weight:600;text-decoration:underline}
+.lnk{background:none;border:0;color:var(--q);padding:0;min-height:0;font-weight:600;text-decoration:underline;white-space:normal;text-align:left;max-width:100%;overflow-wrap:anywhere;line-height:1.4}
 .form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .form .full{grid-column:1/-1}.form .half{grid-column:span 2}
 @media(max-width:700px){.form{grid-template-columns:minmax(0,1fr)}.form .half{grid-column:auto}}
@@ -388,6 +388,28 @@ body.tasks.full #tlist{display:none}
 <div id="toast" class="hide"></div>
 <input type="file" id="imgfile" accept="image/*" multiple class="hide">
 
+<style>
+/* ===== Smartphone: Statusleiste (Notch/Uhrzeit), Home-Balken, iOS-Safari-Höhe ===== */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--toph:calc(60px + var(--sat))}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#top{height:var(--toph);padding-top:calc(8px + var(--sat));padding-left:calc(12px + var(--sal));padding-right:calc(12px + var(--sar));position:relative;z-index:25}
+#app{height:calc(100vh - var(--toph));height:calc(100dvh - var(--toph))}
+#drawer{top:var(--toph);padding-bottom:var(--sab)}
+#tpane{padding-bottom:var(--sab)}
+.ov{padding:calc(14px + var(--sat)) calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal))}
+#toast{bottom:calc(18px + var(--sab))}
+@media(max-width:899px){
+ #nav,#plist,#tnav,#tlist{top:var(--toph)!important;padding-bottom:calc(16px + var(--sab))}
+ #top button,#top .mode button,#q{min-height:44px}
+ input,select,textarea{font-size:16px}
+ #tb{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ #tb::-webkit-scrollbar{display:none}
+ #tb>*{flex:none}
+ #pgin{padding-bottom:calc(140px + var(--sab))}
+ #nav{width:48vw}#plist{left:48vw;width:52vw}
+}
+@media(max-width:600px){#top{padding-left:calc(8px + var(--sal));padding-right:calc(8px + var(--sar))}}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -422,7 +444,7 @@ function close(id){$('#'+id).classList.add('hide')}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)c.closest('.ov').classList.add('hide');if(e.target.classList.contains('ov')&&e.target.id!=='ov-ask')e.target.classList.add('hide')});
 function ask(title,desc,val){return new Promise(r=>{$('#a-t').textContent=title;$('#a-d').textContent=desc||'';const i=$('#a-in');i.value=val||'';open('ov-ask');setTimeout(()=>{i.focus();i.select()},30);const done=v=>{close('ov-ask');$('#a-ok').onclick=$('#a-no').onclick=i.onkeydown=null;r(v)};$('#a-ok').onclick=()=>done(i.value.trim());$('#a-no').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')done(i.value.trim());if(e.key==='Escape')done(null)}})}
 let menuEl=null;
-function menu(anchor,items){closeMenu();const m=document.createElement('div');m.className='menu';items.forEach(it=>{if(!it)return;const b=document.createElement('button');b.textContent=it.l;if(it.dz)b.className='dz';b.onclick=()=>{closeMenu();it.f()};m.appendChild(b)});document.body.appendChild(m);const r=anchor.getBoundingClientRect();m.style.left=Math.max(6,Math.min(innerWidth-m.offsetWidth-6,r.left))+'px';m.style.top=Math.min(innerHeight-m.offsetHeight-6,r.bottom+4)+'px';menuEl=m;setTimeout(()=>document.addEventListener('pointerdown',outMenu),0)}
+function menu(anchor,items){closeMenu();const m=document.createElement('div');m.className='menu';items.forEach(it=>{if(!it)return;const b=document.createElement('button');b.textContent=it.l;if(it.dz)b.className='dz';b.onclick=()=>{closeMenu();it.f()};m.appendChild(b)});document.body.appendChild(m);const r=anchor.getBoundingClientRect();m.style.left=Math.max(6,Math.min(innerWidth-m.offsetWidth-6,r.left))+'px';m.style.top=Math.max(6,Math.min(innerHeight-m.offsetHeight-6,r.bottom+4))+'px';menuEl=m;setTimeout(()=>document.addEventListener('pointerdown',outMenu),0)}
 function outMenu(e){if(menuEl&&!menuEl.contains(e.target))closeMenu()}
 function closeMenu(){menuEl?.remove();menuEl=null;document.removeEventListener('pointerdown',outMenu)}
 
@@ -653,7 +675,7 @@ $('#tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(c==='table'){insertHTML('<table><tbody><tr><th width="180"><br></th><th width="180"><br></th><th width="180"><br></th></tr>'+'<tr><td width="180"><br></td><td width="180"><br></td><td width="180"><br></td></tr>'.repeat(2)+'</tbody></table>');const s=getSelection();let n=s.anchorNode;n=n&&(n.nodeType===1?n:n.parentElement);let tb=n?.closest('table');if(!tb){const bl=n?.closest('p,div');tb=bl&&bl!==ed?bl.previousElementSibling:null;if(!tb||tb.tagName!=='TABLE')tb=[...ed.querySelectorAll('table')].pop()}if(tb){tb.querySelectorAll('th,td').forEach(x=>{if(!x.getAttribute('width'))x.setAttribute('width','180')});caretIn(tb.querySelector('th,td'));showTblBar();dirty()}return}
   if(c==='image')return $('#imgfile').click();
   if(c==='dict')return toggleDict(b);
-  if(c==='sort')return sortPages([cur.page]);
+  if(c==='sort')return sortMenu(b);
   if(c==='pagemenu')return pageMenu(b);
 });
 $('#fmt').addEventListener('change',e=>{exec('formatBlock',e.target.value==='p'?'p':e.target.value);e.target.value='p'});
@@ -791,6 +813,13 @@ function pageMenu(a){const p=pages.get(cur.page);if(!p)return;const l=inSec(secO
   (p.versions||[]).length&&{l:`Frühere Versionen (${p.versions.length})`,f:()=>showVersions(p)},
   {l:'In den Papierkorb',dz:1,f:()=>{flushEditor();p.deleted=true;savePage(p);showPage(inSec(cur.sec).slice(-1)[0]?.id||null)}}
 ])}
+function sortMenu(anchor){const p=pages.get(cur.page);if(!p)return;
+  if(sample)return sortPages([cur.page]);
+  manualSortMenu(anchor)}
+function manualSortMenu(anchor){const p=pages.get(cur.page);if(!p)return;
+  const opts=[];
+  struct.notebooks.forEach(nb=>nb.sections.forEach(s=>opts.push({l:(p.sec===s.id?'✓ ':'')+`${nb.name} › ${s.name}`,f:()=>{if(p.sec===s.id)return;flushEditor();movePage(p,s.id);renderLists()}})));
+  menu(anchor,opts)}
 function moveDialog(p){const opts=[];struct.notebooks.forEach(nb=>nb.sections.forEach(s=>opts.push({l:`${nb.name} › ${s.name}`,f:()=>{flushEditor();movePage(p,s.id);renderLists()}})));menu($('[data-c=pagemenu]'),opts)}
 $('#hint').addEventListener('click',e=>{const p=pages.get(cur.page);if(!p)return;
   if(e.target.id==='h-rest'){p.deleted=false;savePage(p);cur.trash=false;const r=secById(secOf(p));cur.nb=r.nb.id;cur.sec=r.s.id;renderLists();showPage(p.id)}
@@ -845,7 +874,7 @@ SEITEN:
 ${list.map(p=>`[${p.id}] Titel: ${titleOf(p)} | jetzt in: ${secLabel(secOf(p))}\n${textOf(p).slice(0,1500)}`).join('\n---\n')}`,{modelTier:'default'});
     sortProps=(r?.items||[]).filter(x=>pages.get(x.id)).map(x=>({...x,on:true}));
     renderSortProps();$('#s-st').textContent=sortProps.length?'':'Keine Vorschläge erhalten.';
-  }catch(e){$('#s-st').textContent=aiErr(e)}
+  }catch(e){$('#s-st').textContent=aiErr(e);if(list.length===1&&list[0].id===cur.page){const m=document.createElement('button');m.className='ghost';m.style.marginTop='10px';m.textContent='Selbst einordnen';m.onclick=()=>{$('#ov-sort').classList.add('hide');manualSortMenu($('[data-c=sort]'))};$('#s-st').append(document.createElement('br'),m)}}
 }
 function renderSortProps(){
   const all=[];struct.notebooks.forEach(nb=>nb.sections.forEach(s=>all.push(`${nb.name} › ${s.name}`)));
@@ -1055,20 +1084,48 @@ $('#st-save').addEventListener('click',e=>{const m=parseInt($('#st-max').value,1
 window.NZ=window.NZ||{};
 NZ.toast=toast;NZ.menu=menu;NZ.ask=ask;NZ.hsMax=()=>settings.hsMax;NZ.san=san;NZ.linkify=linkify;NZ.openLb=src=>openLb(src);NZ.upload=(b,n)=>upload(b,n);NZ.canUpload=()=>!!assets;NZ.pageExists=id=>!!pages.get(id)&&!pages.get(id).deleted;
 NZ.openPage=id=>{const p=pages.get(id);if(!p)return;NZ.setMode?.('n');const r=secById(secOf(p));cur.trash=!!p.deleted;if(r&&!p.deleted){cur.nb=r.nb.id;cur.sec=r.s.id}renderLists();showPage(p.id)};
-NZ.addKnowledge=async({title,text,html,topic,nb,sec,from})=>{
+NZ.addKnowledge=async({title,text,html,topic,nb,sec,from,pageId})=>{
   const nbo=struct.notebooks.find(n=>n.name.toLowerCase()===(nb||'Arbeit').toLowerCase())||struct.notebooks[0];
-  let sid=sec?ensureSec(nbo.name,sec).id:inboxOf(nbo.id);
   const body=html||String(text||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>/^[-•*] /.test(l)?`<p>• ${linkify(l.slice(2))}</p>`:`<p>${linkify(l)}</p>`).join('');
-  const t=Date.now(),l=inSec(sid);
-  const p={id:uid('p'),kind:'page',sec:sid,title:title||'',html:san(`<blockquote><b>${esc(from||'Aus Aufgabe')}</b>${topic?' · '+esc(topic):''} · ${esc(fmtD(t))}</blockquote>`+body),order:(l.slice(-1)[0]?.order||0)+1,level:0,created:t,updated:t};
-  savePage(p,true);if(!isTasks())renderLists();else renderNav();
-  if(!sec&&sample){try{
-    const r=await sample.json(`Ordne diese Notiz eines PLM-Presales-Beraters in einen VORHANDENEN Abschnitt ein. Abschnitte (Notizbuch › Abschnitt):\n${secCatalog()}\n\nWenn keiner klar passt, antworte mit "Eingang". Antworte nur mit JSON: {"target":"Notizbuch › Abschnitt"}\n\nNOTIZ: ${title}${topic?' ('+topic+')':''}\n${textOf(p).slice(0,1500)}`,{modelTier:'quick'});
-    const tg=String(r?.target||'');let hit=null;struct.notebooks.forEach(n=>n.sections.forEach(s=>{if(`${n.name} › ${s.name}`===tg&&s.name!=='Eingang')hit=s}));
-    if(hit){p.sec=hit.id;p.order=(inSec(hit.id).slice(-1)[0]?.order||0)+1;savePage(p,true);if(!isTasks())renderLists();else renderNav()}
+  const t=Date.now();
+  const block=`<blockquote><b>${esc(from||'Aus Aufgabe')}</b>${title?' · '+esc(title):''}${topic?' · '+esc(topic):''} · ${esc(fmtD(t))}</blockquote>`+body;
+  const refresh=()=>{if(!isTasks())renderLists();else renderNav()};
+  const appendTo=(p,why)=>{flushEditor();pushVersion(p,why||'Wissen ergänzt');p.html=san(p.html+'<hr>'+block);savePage(p,true);if(cur.page===p.id&&!isTasks())showPage(p.id);refresh();
+    toast(`Wissen ergänzt auf der Seite „${titleOf(p)}“ (${secLabel(secOf(p))})`,5000);return p.id};
+  const newPage=(sid,ttl)=>{const l=inSec(sid);const p={id:uid('p'),kind:'page',sec:sid,title:ttl||title||'',html:san(block),order:(l.slice(-1)[0]?.order||0)+1,level:0,created:t,updated:t};savePage(p,true);refresh();return p};
+  // 1) Dieselbe Aufgabe wurde schon einmal übernommen: an dieselbe Seite anhängen
+  const prev=pageId&&pages.get(pageId);
+  if(prev&&!prev.deleted)return appendTo(prev,'Wissen aus derselben Aufgabe ergänzt');
+  // 2) Fester Abschnitt (z. B. Kundentermine aus Account-Checks): immer eigene Seite
+  if(sec){const p=newPage(ensureSec(nbo.name,sec).id);toast('Wissen gespeichert in der Notiz-Zentrale: '+secLabel(secOf(p)),4500);return p.id}
+  const cand=live().filter(p=>{const r=secById(secOf(p));return r&&r.nb.id===nbo.id});
+  // 3) Mit KI: Claude entscheidet – an passende Seite anhängen oder neue Seite im passenden Abschnitt
+  if(sample&&cand.length){try{
+    const cat=cand.sort((a,b)=>(b.knowledge?1:0)-(a.knowledge?1:0)||(b.updated||0)-(a.updated||0)).slice(0,250)
+      .map(p=>`[${p.id}]${p.knowledge?' [WISSENSSEITE]':''} ${secLabel(secOf(p))} | ${titleOf(p)} | ${textOf(p).replace(/\s+/g,' ').slice(0,140)}`).join('\n');
+    const r=await sample.json(`Ein PLM-Presales-Berater (Siemens Teamcenter / Xcelerator) sichert neues Wissen in seiner Notiz-Zentrale (OneNote-artig).
+Entscheide: Gibt es schon eine Seite zum SELBEN Thema (z. B. "Simulation Data Management", ein bestimmter Kunde oder ein Fachthema)? Dann soll das Wissen dort ANGEHÄNGT werden. Bevorzuge Wissensseiten. Nur wenn das Thema klar dasselbe ist – nicht bloß ähnlich oder allgemein verwandt.
+Sonst: neue Seite in einem VORHANDENEN Abschnitt (nicht "Eingang", außer nichts passt).
+
+Abschnitte (Notizbuch › Abschnitt):
+${secCatalog()}
+
+Vorhandene Seiten:
+${cat}
+
+NEUES WISSEN: ${title||''}${topic?' ('+topic+')':''}
+${(new DOMParser().parseFromString(san(body),'text/html').body.innerText||'').slice(0,1500)}
+
+Antworte nur mit JSON, entweder {"action":"append","pageId":"…","reason":"wenige Wörter"} oder {"action":"new","target":"Notizbuch › Abschnitt","title":"kurzer Seitentitel"}`,{modelTier:'default'});
+    if(r?.action==='append'){const p=pages.get(String(r.pageId||''));if(p&&!p.deleted&&cand.includes(p))return appendTo(p,'Wissen ergänzt (Claude)')}
+    let hit=null;const tg=String(r?.target||'');struct.notebooks.forEach(n=>n.sections.forEach(s=>{if(`${n.name} › ${s.name}`===tg&&s.name!=='Eingang')hit=s}));
+    const p=newPage(hit?hit.id:inboxOf(nbo.id),title||r?.title);toast('Neue Wissensseite angelegt: '+secLabel(secOf(p)),4500);return p.id;
   }catch(e){}}
-  toast('Wissen gespeichert in der Notiz-Zentrale: '+secLabel(secOf(p)),4500);
-  return p.id;
+  // 4) Ohne KI: an eine Seite anhängen, deren Titel genau dem Thema oder Aufgabentitel entspricht – sonst neue Seite im Eingang
+  const norm=s=>String(s||'').trim().toLowerCase();const keys=[norm(topic),norm(title)].filter(Boolean);
+  const same=cand.filter(p=>keys.includes(norm(titleOf(p)))).sort((a,b)=>(b.knowledge?1:0)-(a.knowledge?1:0)||(b.updated||0)-(a.updated||0))[0];
+  if(same)return appendTo(same);
+  const p=newPage(inboxOf(nbo.id));toast('Wissen gespeichert in der Notiz-Zentrale: '+secLabel(secOf(p)),4500);return p.id;
 };
 
 /* =========================== Start =========================== */
@@ -1080,7 +1137,7 @@ if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 </script>
 <div id="ov-done" class="ov hide"><div class="ovp" style="width:min(640px,100%)">
 <h2 id="dmT">Bevor du abhakst: Wissen sichern?</h2><p class="mute" id="dmTask"></p>
-<label style="margin-top:12px">Was davon willst du wiederfinden? Landet mit Bildern als Seite in der Notiz-Zentrale.</label><div id="dmText" class="rte" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Wissen" style="min-height:150px;max-height:50vh;overflow:auto" data-ph="Erkenntnis eintippen oder Screenshot einfügen …"></div>
+<label style="margin-top:12px">Was davon willst du wiederfinden? Landet mit Bildern in der Notiz-Zentrale – auf einer passenden vorhandenen Seite oder als neue Seite.</label><div id="dmText" class="rte" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Wissen" style="min-height:150px;max-height:50vh;overflow:auto" data-ph="Erkenntnis eintippen oder Screenshot einfügen …"></div>
 <div class="row" style="margin-top:10px"><div><label for="dmTopic">Account oder Thema</label><input id="dmTopic" list="topics"></div><div><label for="dmZf">Auch als MEG-Nachweis zählen?</label><select id="dmZf"></select></div></div>
 <div style="margin-top:10px"><label for="dmWho">Wer hat es gesehen? (für Nachweise)</label><input id="dmWho" placeholder="DRS, Kunde, Account-Team …"></div>
 <div class="row" style="margin-top:16px"><button class="acc" id="dmSave">In die Notiz-Zentrale und abhaken</button><button class="ghost" id="dmSkip">Nur abhaken</button><button class="ghost" id="dmCancel">Abbrechen</button></div>
@@ -1333,7 +1390,7 @@ const FILL={
   $("areas").innerHTML=ZF.map(z=>{const m=ev.filter(k=>k.zf===z.id),pc=Math.min(100,Math.round(m.length/z.target*100)),ot=op.filter(t=>t.zf===z.id).length;
    return `<div class="tpanel area"><h3>${esc(z.n)}</h3><div class="mm"><div class="bar"><i style="width:${pc}%"></i></div><span>${m.length} / ${z.target} Nachweise</span></div>
    <dl><dt>Ziel aus dem MEG</dt><dd>${esc(z.meg)}</dd><dt>Feedback DRS, 16.12.</dt><dd>${esc(z.fb)}</dd><dt>Mein Vorschlag: so könnte Erfolg aussehen</dt><dd>${esc(z.win)}</dd></dl>
-   <p style="margin:10px 0 0"><button class="lnk" data-go="meg">${ot} offene ${ot===1?"Aufgabe":"Aufgaben"} mit diesem Zielfeld – zur Liste MEG &amp; Entwicklung</button></p>
+   <p style="margin:10px 0 0"><button class="lnk" data-go="meg">${ot} offene ${ot===1?"Aufgabe":"Aufgaben"} zu diesem Ziel ansehen →</button></p>
    ${m.length?`<ul class="evl">${m.map(k=>`<li><span class="mute">${de(k.date)}</span><span>${esc(k.text)}${k.who?` <span class="mute">· gesehen von ${esc(k.who)}</span>`:""} <button class="lnk" style="font-size:13px;color:var(--mute)" data-kdel="${esc(k.id)}">löschen</button></span></li>`).join("")}</ul>`:""}</div>`}).join("")},
  export(){renderExport()}
 };
@@ -1441,7 +1498,7 @@ $("dmSave").addEventListener("click",async()=>{const id=dmId,t=D.tasks[id];if(!t
  if(zf)put("know",uid(),{topic,text:txt||t.title,date:TODAY,src:t.title,zf,who,ts:Date.now()},false);
  const patch={};if(!ko){patch.done=true;patch.doneAt=TODAY}
  setT(id,patch,true);
- if(has&&NZ.addKnowledge){try{const pid=await NZ.addKnowledge({title:t.title,html:dHtml,topic,nb:(t.space==="privat"||t.area==="priv")?"Privat":"Arbeit",from:"Aus Aufgabe"+(t.done||!ko?" (erledigt)":"")});setT(id,{pageId:pid},true)}catch(e){toast("Wissen konnte nicht gespeichert werden.")}}
+ if(has&&NZ.addKnowledge){try{const pid=await NZ.addKnowledge({title:t.title,html:dHtml,topic,pageId:t.pageId,nb:(t.space==="privat"||t.area==="priv")?"Privat":"Arbeit",from:"Aus Aufgabe"+(t.done||!ko?" (erledigt)":"")});setT(id,{pageId:pid},true)}catch(e){toast("Wissen konnte nicht gespeichert werden.")}}
  else toast(zf?"Erledigt. Als MEG-Nachweis gespeichert.":"Erledigt.")});
 $("dmSkip").addEventListener("click",()=>{if(dmId)setT(dmId,{done:true,doneAt:TODAY},false);toast("Erledigt. Die Notiz bleibt bei der Aufgabe.");closeDm()});
 $("dmCancel").addEventListener("click",closeDm);
