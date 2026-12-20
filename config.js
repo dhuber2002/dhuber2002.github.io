@@ -8,7 +8,7 @@ window.NZ_CONFIG = {
 
   // KI-Funktionen (Konsolidieren, Frag dein Wissen, Einordnen, HubSpot, Text aus Bild).
   // Erst auf true setzen, wenn die Edge Function "claude" eingerichtet ist (siehe ANLEITUNG.md, Schritt 6).
-  aiEnabled: false,
+  aiEnabled: true,
 
   // Welche Claude-Modelle für welche Aufgaben genutzt werden.
   // quick = einfache Einordnung, default = normale Antworten, complex = Wissen konsolidieren.
