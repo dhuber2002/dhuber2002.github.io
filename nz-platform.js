@@ -307,8 +307,35 @@
       try { await importFile(f, t => out.textContent = t) } catch (err) { out.textContent = 'Import fehlgeschlagen: ' + (err.message || err) }
     });
     const box = row.closest('.ovp');
-    box.insertAdjacentHTML('beforeend', `<h2 style="margin-top:22px;font-size:20px">Konto</h2><p class="mute">Angemeldet als ${esc(session?.user?.email || '')}</p><div class="row"><button class="ghost" id="nzOut">Abmelden</button></div>`);
+    box.insertAdjacentHTML('beforeend', `<h2 style="margin-top:22px;font-size:20px">Konto</h2><p class="mute">Angemeldet als ${esc(session?.user?.email || '')}</p>
+      <div class="row"><button class="ghost" id="nzPwBtn">Passwort ändern</button><button class="ghost" id="nzOut">Abmelden</button></div>
+      <form id="nzPwForm" class="hide" style="margin-top:12px;display:grid;gap:10px;max-width:360px" autocomplete="on">
+        <input type="email" autocomplete="username" value="${esc(session?.user?.email || '')}" style="display:none" aria-hidden="true" tabindex="-1">
+        <div><label for="nzPw1">Neues Passwort (mind. 10 Zeichen)</label><input id="nzPw1" type="password" autocomplete="new-password" minlength="10" required></div>
+        <div><label for="nzPw2">Neues Passwort wiederholen</label><input id="nzPw2" type="password" autocomplete="new-password" minlength="10" required></div>
+        <div class="row"><button class="acc" type="submit">Neues Passwort speichern</button></div>
+        <p class="mute" id="nzPwSt" role="status"></p>
+      </form>`);
     document.getElementById('nzOut').addEventListener('click', async () => { await sb.auth.signOut(); location.reload() });
+    const pf = document.getElementById('nzPwForm');
+    document.getElementById('nzPwBtn').addEventListener('click', () => { pf.classList.toggle('hide'); if (!pf.classList.contains('hide')) document.getElementById('nzPw1').focus() });
+    pf.addEventListener('submit', async e => {
+      e.preventDefault();
+      const a = document.getElementById('nzPw1'), b = document.getElementById('nzPw2'), s = document.getElementById('nzPwSt'), btn = pf.querySelector('button[type=submit]');
+      if (a.value.length < 10) { s.textContent = 'Bitte mindestens 10 Zeichen.'; return }
+      if (a.value !== b.value) { s.textContent = 'Die beiden Passwörter sind nicht gleich.'; return }
+      btn.disabled = true; s.textContent = 'Speichere …';
+      const { error } = await sb.auth.updateUser({ password: a.value });
+      btn.disabled = false;
+      if (error) {
+        s.textContent = /different from the old|same/i.test(error.message) ? 'Das neue Passwort muss sich vom alten unterscheiden.'
+          : /reauthentic|recent/i.test(error.message) ? 'Bitte einmal abmelden, neu anmelden und es dann nochmal versuchen.'
+          : 'Ging nicht: ' + error.message;
+        return;
+      }
+      a.value = ''; b.value = '';
+      s.textContent = 'Passwort geändert ✓ Aktualisiere den Eintrag auch in deinem Passwort-Manager.';
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
