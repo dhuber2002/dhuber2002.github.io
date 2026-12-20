@@ -410,6 +410,16 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 }
 @media(max-width:600px){#top{padding-left:calc(8px + var(--sal));padding-right:calc(8px + var(--sar))}}
 </style>
+<style>
+/* ===== Handy: Seitenmenü schmaler, abgedunkelter Rand zum Schließen ===== */
+#scrim{display:none}
+@media(max-width:899px){
+ #nav{width:46vw}#plist{left:46vw;width:42vw}
+ #tnav{width:46vw}#tlist{left:46vw;width:42vw}
+ body.tasks.drawer.full #tnav{width:70vw}
+ body.drawer #scrim{display:block;position:fixed;top:var(--toph,60px);left:0;right:0;bottom:0;z-index:14;background:rgba(0,0,0,.38)}
+}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1624,6 +1634,25 @@ async function exportAll(){const st=t=>{$('#st-export-st').textContent=t};const 
   catch(e){st('Export fehlgeschlagen: '+(e?.message||e))}
   b.disabled=false}
 $('#st-export').addEventListener('click',exportAll);
+}
+</script>
+<script type="text/app">
+{
+/* =========================== Handy: Seitenmenü schließen/öffnen =========================== */
+const B=document.body,mob=()=>innerWidth<900,close=()=>B.classList.remove('drawer'),isOpen=()=>B.classList.contains('drawer');
+const sc=document.createElement('div');sc.id='scrim';sc.setAttribute('aria-hidden','true');document.body.appendChild(sc);
+sc.addEventListener('click',close);
+// Tippen auf leere Fläche in der rechten Spalte (Seitenliste / Aufgabenliste) schließt das Menü
+['plist','pages','tlist','tlistIn'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{if(mob()&&isOpen()&&(e.target===el))close()})});
+// Wischen: nach links schließt, vom linken Rand nach rechts öffnet
+let sx=null,sy=0,edge=false;
+addEventListener('touchstart',e=>{if(!mob()||e.touches.length!==1){sx=null;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;edge=sx<22},{passive:true});
+addEventListener('touchend',e=>{if(sx===null||!mob())return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
+  if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*0.7)return;
+  if(document.querySelector('.ov:not(.hide)'))return;
+  if(dx<0&&isOpen())close();
+  else if(dx>0&&edge&&!isOpen())B.classList.add('drawer');
+},{passive:true});
 }
 </script>
 </body></html>
