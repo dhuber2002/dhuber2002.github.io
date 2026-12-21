@@ -96,6 +96,8 @@ body.tasks .notesonly{display:none!important}
 .pi b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pi span{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pi.dragover{box-shadow:inset 0 3px 0 var(--acc)}
+#bulk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--acc2)}#bulk.hide{display:none}#bulkN{font-weight:700;margin-right:auto;font-size:14px}#bulk button{min-height:34px;padding:0 10px;font-size:14px}#bulk .dz{color:var(--acc)}
+.pi .cb{float:left;margin-top:2px;display:inline-grid;place-items:center;width:18px;height:18px;border:2px solid var(--mute);border-radius:4px;margin-right:8px;vertical-align:-3px;font-size:12px;font-weight:800;color:#fff}.pi.sel .cb{background:var(--acc);border-color:var(--acc)}.pi.sel{background:var(--acc2)}
 .pi .kn{color:var(--q);font-size:11px;font-weight:700}
 .empty{padding:26px 16px;text-align:center;color:var(--mute)}
 @media(max-width:899px){
@@ -113,7 +115,7 @@ body.tasks .notesonly{display:none!important}
 <div class="navfoot"><div id="store">verbinde …</div><button class="sec" id="trashBtn" style="--c:var(--mute)"><span class="dot"></span><span class="nm">Papierkorb</span><i id="trashN"></i></button></div>
 </aside>
 <section id="plist">
-<div class="phead" id="phead"><h2 id="secTitle">Seiten</h2><button class="acc" id="addPage">+ Seite</button><select id="tpl" aria-label="Neue Seite aus Vorlage"><option value="">Vorlage …</option><option value="termin">Kundentermin</option><option value="call">Teams-Call</option><option value="wissen">Wissensseite</option><option value="link">Link merken</option></select><button class="ghost hide" id="sortInbox" data-ai>Claude: Eingang aufräumen</button><button class="ghost hide" id="purgeSec">Alle endgültig löschen</button></div>
+<div class="phead" id="phead"><h2 id="secTitle">Seiten</h2><button class="acc" id="addPage">+ Seite</button><select id="tpl" aria-label="Neue Seite aus Vorlage"><option value="">Vorlage …</option><option value="termin">Kundentermin</option><option value="call">Teams-Call</option><option value="wissen">Wissensseite</option><option value="link">Link merken</option></select><button class="ghost hide" id="sortInbox" data-ai>Claude: Eingang aufräumen</button><button class="ghost hide" id="purgeSec">Alle endgültig löschen</button><button class="ghost" id="selBtn" title="Mehrere Seiten auswählen" aria-label="Mehrere Seiten auswählen" style="padding:0 10px">☑</button><button class="ghost hide" id="emptyTrash">Papierkorb leeren</button></div><div id="bulk" class="hide"><span id="bulkN">0 ausgewählt</span><button class="ghost" id="bulkAll">Alle</button><button class="ghost" id="bulkMove">Verschieben …</button><button class="ghost" id="bulkRestore">Wiederherstellen</button><button class="ghost dz" id="bulkDel">In den Papierkorb</button><button class="ghost" id="bulkX">Fertig</button></div>
 <div id="pages"></div>
 </section>
 
@@ -573,25 +575,45 @@ function renderNav(){
   const tn=[...pages.values()].filter(p=>p.deleted).length;$('#trashN').textContent=tn||'';$('#trashBtn').classList.toggle('on',cur.trash);
   $('#i-nb').innerHTML=`<option value="__new">Neues Notizbuch „OneNote-Import“</option>`+struct.notebooks.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
 }
+let selMode=false,selKey='';const sel=new Set();
 function renderLists(){
   renderNav();
   const q=$('#q').value.trim().toLowerCase(),P=$('#pages');
   const s=secById(cur.sec);$('#phead').style.setProperty('--c',cur.trash?'var(--mute)':s?.s.color||'var(--acc)');
   $('#sortInbox').classList.toggle('hide',cur.trash||s?.s.name!=='Eingang'||!!q);
   {const pb=$('#purgeSec');const on=!cur.trash&&!q&&s?.s.name===DEL_SEC&&inSec(cur.sec).length>0;pb.classList.toggle('hide',!on);if(!on){delete pb.dataset.arm;pb.textContent='Alle endgültig löschen'}}
-  $('#addPage').classList.toggle('hide',cur.trash);$('#tpl').classList.toggle('hide',cur.trash);
+  $('#addPage').classList.toggle('hide',cur.trash||selMode);$('#tpl').classList.toggle('hide',cur.trash||selMode);
+  {const k=(cur.trash?'trash':cur.sec)+'|'+$('#q').value.trim();if(k!==selKey){selKey=k;selMode=false;sel.clear()}}
+  {const n=[...pages.values()].filter(p=>p.deleted).length;const et=$('#emptyTrash');const on=cur.trash&&n>0&&!selMode;et.classList.toggle('hide',!on);if(!on){delete et.dataset.arm;et.textContent='Papierkorb leeren'}}
+  $('#selBtn').classList.toggle('hide',selMode);
+  $('#bulk').classList.toggle('hide',!selMode);$('#bulkN').textContent=sel.size+' ausgewählt';
+  $('#bulkMove').classList.toggle('hide',cur.trash);$('#bulkRestore').classList.toggle('hide',!cur.trash);$('#bulkDel').textContent=cur.trash?'Endgültig löschen':'In den Papierkorb';if(!$('#bulkDel').dataset.arm)$('#bulkDel').textContent=cur.trash?'Endgültig löschen':'In den Papierkorb';
   if(!loaded){P.innerHTML='<div class="empty">Lade Seiten …</div>';return}
   let arr;
   if(q){const w=q.split(/\s+/);arr=live().filter(p=>{const h=(titleOf(p)+' '+textOf(p)).toLowerCase();return w.every(x=>h.includes(x))}).sort((a,b)=>b.updated-a.updated);$('#secTitle').textContent=`Suche: ${arr.length} Treffer`}
   else if(cur.trash){arr=[...pages.values()].filter(p=>p.deleted).sort((a,b)=>b.updated-a.updated);$('#secTitle').textContent='Papierkorb'}
   else{arr=inSec(cur.sec);$('#secTitle').textContent=s?.s.name||'Seiten'}
   if(!arr.length){P.innerHTML=`<div class="empty">${q?'Nichts gefunden. Frag dein Wissen – Claude findet auch Umschreibungen.':cur.trash?'Papierkorb ist leer.':'Noch keine Seiten. „+ Seite“ – und einfach losschreiben.'}</div>`;return}
-  P.innerHTML=arr.map(p=>{const sub=q||cur.trash?secLabel(secOf(p)):fmtD(p.created);const sn=textOf(p).replace(/\n/g,' ').slice(0,90);return `<button class="pi${p.id===cur.page?' on':''}${p.level&&!q&&!cur.trash?' l1':''}" data-p="${esc(p.id)}" draggable="${!q&&!cur.trash}">${p.knowledge?'<span class="kn">WISSENSSEITE</span>':''}<b>${esc(titleOf(p))}</b><span>${esc(sub)}${sn?' · '+esc(sn):''}</span></button>`}).join('');
+  P.innerHTML=arr.map(p=>{const sub=q||cur.trash?secLabel(secOf(p)):fmtD(p.created);const sn=textOf(p).replace(/\n/g,' ').slice(0,90);return `<button class="pi${p.id===cur.page&&!selMode?' on':''}${selMode&&sel.has(p.id)?' sel':''}${p.level&&!q&&!cur.trash?' l1':''}" data-p="${esc(p.id)}" draggable="${!q&&!cur.trash&&!selMode}">${selMode?'<i class="cb">'+(sel.has(p.id)?'✓':'')+'</i>':''}${p.knowledge?'<span class="kn">WISSENSSEITE</span>':''}<b>${esc(titleOf(p))}</b><span>${esc(sub)}${sn?' · '+esc(sn):''}</span></button>`}).join('');
 }
 $('#nbSel').addEventListener('change',e=>{cur.nb=e.target.value;cur.trash=false;cur.sec=nbById(cur.nb).sections[0]?.id;remember();renderLists();showPage(inSec(cur.sec).slice(-1)[0]?.id||null)});
 $('#secs').addEventListener('click',e=>{const m=e.target.closest('[data-sm]');if(m){e.stopPropagation();secMenu(m,m.dataset.sm);return}const s=e.target.closest('.sec');if(!s)return;cur.sec=s.dataset.s;cur.trash=false;$('#q').value='';remember();renderLists();showPage(inSec(cur.sec).slice(-1)[0]?.id||null)});
 $('#secs').addEventListener('dblclick',e=>{const s=e.target.closest('.sec');if(s)renameSec(s.dataset.s)});
 $('#purgeSec').addEventListener('click',e=>{const b=e.currentTarget;const l=inSec(cur.sec);if(!l.length)return;if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`Wirklich ${l.length} Seiten endgültig löschen?`;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='Alle endgültig löschen'}},6000);return}delete b.dataset.arm;flushEditor();l.forEach(p=>killPage(p));toast(`${l.length} Seiten endgültig gelöscht`)});
+function listNow(){const q=$('#q').value.trim().toLowerCase();if(q){const w=q.split(/\s+/);return live().filter(p=>{const h=(titleOf(p)+' '+textOf(p)).toLowerCase();return w.every(x=>h.includes(x))})}return cur.trash?[...pages.values()].filter(p=>p.deleted):inSec(cur.sec)}
+function killMany(list){if(!list.length)return;flushEditor();const kill=new Set(list.map(p=>p.id));const others=[...pages.values()].filter(x=>!kill.has(x.id)).map(x=>x.html+(x.versions||[]).map(v=>v.html).join('')).join(' ');
+  list.forEach(p=>{[...p.html.matchAll(/_blob\/([^"'\s>]+)/g)].map(m=>decodeURIComponent(m[1])).forEach(id=>{if(!others.includes(encodeURIComponent(id))&&!others.includes(id))try{assets?.delete(id)}catch(e){}});pages.delete(p.id);queue(p.id,null)});
+  if(kill.has(cur.page))showPage(null);renderLists()}
+function bulkReset(b){delete b.dataset.arm}
+$('#selBtn').addEventListener('click',()=>{selMode=true;sel.clear();renderLists()});
+$('#bulkX').addEventListener('click',()=>{selMode=false;sel.clear();renderLists()});
+$('#bulkAll').addEventListener('click',()=>{const l=listNow();if(l.every(p=>sel.has(p.id)))sel.clear();else l.forEach(p=>sel.add(p.id));renderLists()});
+$('#bulkRestore').addEventListener('click',()=>{const l=[...sel].map(id=>pages.get(id)).filter(Boolean);if(!l.length)return;l.forEach(p=>{p.deleted=false;savePage(p,true)});sel.clear();selMode=false;renderLists();toast(l.length+' Seiten wiederhergestellt')});
+$('#bulkMove').addEventListener('click',e=>{const l=[...sel].map(id=>pages.get(id)).filter(Boolean);if(!l.length)return;const opts=[];struct.notebooks.forEach(nb=>nb.sections.forEach(s=>opts.push({l:`${nb.name} › ${s.name}`,f:()=>{flushEditor();let o=(inSec(s.id).slice(-1)[0]?.order||0);l.forEach(p=>{if(!isDelSec(s.id))delete p.obsolete;p.sec=s.id;p.order=++o;p.level=0;savePage(p,true)});sel.clear();selMode=false;renderLists();toast(l.length+' Seiten verschoben nach '+secLabel(s.id))}})));menu(e.currentTarget,opts)});
+$('#bulkDel').addEventListener('click',e=>{const b=e.currentTarget;const l=[...sel].map(id=>pages.get(id)).filter(Boolean);if(!l.length)return;
+  if(cur.trash){if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`Wirklich ${l.length} endgültig löschen?`;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='Endgültig löschen'}},6000);return}delete b.dataset.arm;sel.clear();selMode=false;killMany(l);toast(l.length+' Seiten endgültig gelöscht');return}
+  flushEditor();l.forEach(p=>{p.deleted=true;savePage(p,true)});if(sel.has(cur.page))showPage(null);sel.clear();selMode=false;renderLists();toast(l.length+' Seiten in den Papierkorb gelegt')});
+$('#emptyTrash').addEventListener('click',e=>{const b=e.currentTarget;const l=[...pages.values()].filter(p=>p.deleted);if(!l.length)return;if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`Wirklich ${l.length} Seiten endgültig löschen?`;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='Papierkorb leeren'}},6000);return}delete b.dataset.arm;killMany(l);toast('Papierkorb geleert')});
 $('#trashBtn').addEventListener('click',()=>{cur.trash=true;renderLists();showPage(null)});
 $('#addSec').addEventListener('click',async()=>{const n=await ask('Neuer Abschnitt','Name, z. B. „Simulation Data Management“ oder „Recaro“');if(!n)return;const nb=nbById(cur.nb);const s={id:uid('sec'),name:n,color:PAL[nb.sections.length%PAL.length]};nb.sections.push(s);saveStruct();cur.sec=s.id;cur.trash=false;renderLists();showPage(null)});
 $('#nbMore').addEventListener('click',e=>menu(e.currentTarget,[
@@ -615,7 +637,7 @@ $('#q').addEventListener('input',renderLists);
 $('#q').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';renderLists()}});
 
 /* Seitenliste: Klick, Drag & Drop */
-$('#pages').addEventListener('click',e=>{const b=e.target.closest('.pi');if(!b)return;showPage(b.dataset.p);document.body.classList.remove('drawer')});
+$('#pages').addEventListener('click',e=>{const b=e.target.closest('.pi');if(!b)return;if(selMode){const id=b.dataset.p;sel.has(id)?sel.delete(id):sel.add(id);renderLists();return}showPage(b.dataset.p);document.body.classList.remove('drawer')});
 let dragId=null;
 $('#pages').addEventListener('dragstart',e=>{const b=e.target.closest('.pi');if(!b)return;dragId=b.dataset.p;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)});
 $('#pages').addEventListener('dragover',e=>{const b=e.target.closest('.pi');if(!dragId||!b)return;e.preventDefault();$$('.pi.dragover').forEach(x=>x.classList.remove('dragover'));b.classList.add('dragover')});
@@ -830,7 +852,8 @@ function pageMenu(a){const p=pages.get(cur.page);if(!p)return;const l=inSec(secO
   {l:'Verschieben nach …',f:()=>moveDialog(p)},
   {l:'Duplizieren',f:()=>{flushEditor();const c={...p,id:uid('p'),title:titleOf(p)+' (Kopie)',order:(p.order||0)+.5,created:Date.now(),versions:[]};delete c.mergedInto;savePage(c);showPage(c.id)}},
   (p.versions||[]).length&&{l:`Frühere Versionen (${p.versions.length})`,f:()=>showVersions(p)},
-  {l:'In den Papierkorb',dz:1,f:()=>{flushEditor();p.deleted=true;savePage(p);showPage(inSec(cur.sec).slice(-1)[0]?.id||null)}}
+  p.deleted?{l:'Wiederherstellen',f:()=>{p.deleted=false;savePage(p);cur.trash=false;const r=secById(secOf(p));if(r){cur.nb=r.nb.id;cur.sec=r.s.id}renderLists();showPage(p.id)}}:null,
+  p.deleted?{l:'Endgültig löschen',dz:1,f:()=>killMany([p])}:{l:'In den Papierkorb',dz:1,f:()=>{flushEditor();p.deleted=true;savePage(p);showPage(inSec(cur.sec).slice(-1)[0]?.id||null)}}
 ])}
 function sortMenu(anchor){const p=pages.get(cur.page);if(!p)return;
   if(sample)return sortPages([cur.page]);
