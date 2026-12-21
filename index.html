@@ -113,7 +113,7 @@ body.tasks .notesonly{display:none!important}
 <div class="navfoot"><div id="store">verbinde …</div><button class="sec" id="trashBtn" style="--c:var(--mute)"><span class="dot"></span><span class="nm">Papierkorb</span><i id="trashN"></i></button></div>
 </aside>
 <section id="plist">
-<div class="phead" id="phead"><h2 id="secTitle">Seiten</h2><button class="acc" id="addPage">+ Seite</button><select id="tpl" aria-label="Neue Seite aus Vorlage"><option value="">Vorlage …</option><option value="termin">Kundentermin</option><option value="call">Teams-Call</option><option value="wissen">Wissensseite</option><option value="link">Link merken</option></select><button class="ghost hide" id="sortInbox" data-ai>Claude: Eingang aufräumen</button></div>
+<div class="phead" id="phead"><h2 id="secTitle">Seiten</h2><button class="acc" id="addPage">+ Seite</button><select id="tpl" aria-label="Neue Seite aus Vorlage"><option value="">Vorlage …</option><option value="termin">Kundentermin</option><option value="call">Teams-Call</option><option value="wissen">Wissensseite</option><option value="link">Link merken</option></select><button class="ghost hide" id="sortInbox" data-ai>Claude: Eingang aufräumen</button><button class="ghost hide" id="purgeSec">Alle endgültig löschen</button></div>
 <div id="pages"></div>
 </section>
 
@@ -324,6 +324,7 @@ body.tasks.full #tlist{display:none}
 .msg{padding:10px 12px;border-radius:8px;white-space:pre-wrap;font-size:15px}
 .msg.u{background:var(--soft);justify-self:end;max-width:88%}
 .msg.a{border:1px solid var(--line)}
+.cacts{display:grid;gap:6px;margin-top:10px;white-space:normal}.cact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;border-top:1px dashed var(--line);padding-top:6px}.cact span{flex:1 1 180px}.cact.bad span{color:var(--mute)}.cact button{min-height:32px;padding:0 10px;font-size:13px}
 .msg .ref{min-height:30px;padding:0 8px;font-size:13px;margin:2px;background:transparent;color:var(--q);border-color:var(--q)}
 #askf{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
 #askf textarea{min-height:48px;max-height:160px;resize:none}
@@ -337,12 +338,12 @@ body.tasks.full #tlist{display:none}
 </style>
 
 <div id="drawer" class="hide"><header><h2>Frag dein Wissen</h2><button class="ghost" id="chatNew">Neu</button><button class="ghost" id="chatX" aria-label="Schließen">✕</button></header>
-<div id="chat"><p class="mute">Frag alles, was in deinen Notizen und Aufgaben steht – z. B. „Was weiß ich über Simulation Data Management?“, „Was hat Recaro zu Zertifizierungen gesagt?“ oder „Was steht diese Woche bei König Metall an?“. Ich antworte aus deinen Seiten und Aufgaben und verlinke die Seiten.</p></div>
-<form id="askf"><textarea id="askq" placeholder="Deine Frage …" aria-label="Frage"></textarea><button class="acc" data-ai>Fragen</button></form></div>
+<div id="chat"><p class="mute">Frag alles, was in deinen Notizen und Aufgaben steht – z. B. „Was weiß ich über Simulation Data Management?“, „Was hat Recaro zu Zertifizierungen gesagt?“ oder „Was steht diese Woche bei König Metall an?“. Ich antworte aus deinen Seiten und Aufgaben und verlinke die Seiten.</p><p class="mute">Du kannst mir auch Aufträge geben, z. B. „Leg eine Aufgabe an: Claude-API-Schlüssel bis 10.12.2027 erneuern“, „Verschieb die Recaro-Aufgabe auf Freitag“, „Häng an meine SDM-Seite an: …“ oder „Hak die Checkit-Aufgabe ab“. Ich führe das direkt aus – jeder Schritt lässt sich rückgängig machen.</p></div>
+<form id="askf"><textarea id="askq" placeholder="Frage oder Auftrag …" aria-label="Frage oder Auftrag"></textarea><button class="acc" data-ai>Senden</button></form></div>
 
 <div id="ov-kons" class="ov hide"><div class="ovp"><button class="x" data-close>✕</button>
 <h2>Wissen konsolidieren</h2><p class="mute">Claude liest alle Seiten, erkennt, welche zum selben Thema gehören (z. B. Simulation Data Management), und führt sie zu einer großen, sauber gegliederten Wissensseite im Notizbuch „Wissensbasis“ zusammen. Nichts geht verloren: Originale wandern ins Archiv, und jede Wissensseite hat Versionen.</p>
-<div class="row" style="margin-top:12px"><div><label for="k-scope">Welche Seiten?</label><select id="k-scope"><option value="all">Alle Notizbücher</option><option value="nb">Nur aktuelles Notizbuch</option></select></div><label style="display:flex;gap:8px;align-items:center;min-height:40px;flex:0 1 auto"><input type="checkbox" id="k-arch" class="ck" checked> Originale danach ins Archiv</label><button class="acc" id="k-find" data-ai>Themen finden</button></div>
+<div class="row" style="margin-top:12px"><div><label for="k-scope">Welche Seiten?</label><select id="k-scope"><option value="all">Alle Notizbücher</option><option value="nb">Nur aktuelles Notizbuch</option></select></div><label style="display:flex;gap:8px;align-items:center;min-height:40px;flex:0 1 auto"><input type="checkbox" id="k-arch" class="ck" checked> Originale danach nach „Kann gelöscht werden“</label><button class="acc" id="k-find" data-ai>Themen finden</button></div>
 <div id="k-out"></div><div class="status" id="k-st"></div>
 <div class="row hide" id="k-acts" style="margin-top:14px"><button class="acc" id="k-go">Ausgewählte zusammenführen</button></div>
 </div></div>
@@ -551,6 +552,11 @@ const inboxOf=nbId=>nbById(nbId).sections.find(s=>s.name==='Eingang')?.id||'sec-
 const isTasks=()=>document.body.classList.contains('tasks');
 const secLabel=id=>{const r=secById(id);return r?`${r.nb.name} › ${r.s.name}`:'Eingang'};
 function ensureSec(nbName,secName){let nb=struct.notebooks.find(n=>n.name.toLowerCase()===nbName.toLowerCase());if(!nb){nb={id:uid('nb'),name:nbName,sections:[]};struct.notebooks.push(nb)}let s=nb.sections.find(x=>x.name.toLowerCase()===secName.toLowerCase());if(!s){s={id:uid('sec'),name:secName,color:PAL[nb.sections.length%PAL.length]};nb.sections.push(s)}saveStruct();return s}
+const DEL_SEC='Kann gelöscht werden';
+function obsSec(){const nb=struct.notebooks.find(n=>n.name.toLowerCase()==='wissensbasis');const old=nb?.sections.find(s=>s.name==='Archiv (zusammengeführt)');if(old){old.name=DEL_SEC;saveStruct()}return ensureSec('Wissensbasis',DEL_SEC)}
+const isDelSec=sid=>{const r=secById(sid);return !!r&&r.s.name===DEL_SEC};
+function markObsolete(p,reason,intoId){if(!p||p.deleted)return;const a=obsSec();if(p.sec!==a.id)p.obsolete={reason:String(reason||'Aussortiert').slice(0,200),at:Date.now(),from:p.sec};if(intoId)p.mergedInto=intoId;p.sec=a.id;p.order=(inSec(a.id).slice(-1)[0]?.order||0)+1;savePage(p,true)}
+function unObsolete(p){const back=p.obsolete?.from&&secById(p.obsolete.from)?p.obsolete.from:inboxOf(struct.notebooks[0].id);delete p.obsolete;delete p.mergedInto;movePage(p,back);const r=secById(back);if(r){cur.nb=r.nb.id;cur.sec=r.s.id;cur.trash=false}renderLists();showPage(p.id)}
 const live=()=>[...pages.values()].filter(p=>!p.deleted);
 const inSec=id=>live().filter(p=>secOf(p)===id).sort((a,b)=>(a.order||0)-(b.order||0));
 const tcache=new Map();
@@ -572,6 +578,7 @@ function renderLists(){
   const q=$('#q').value.trim().toLowerCase(),P=$('#pages');
   const s=secById(cur.sec);$('#phead').style.setProperty('--c',cur.trash?'var(--mute)':s?.s.color||'var(--acc)');
   $('#sortInbox').classList.toggle('hide',cur.trash||s?.s.name!=='Eingang'||!!q);
+  {const pb=$('#purgeSec');const on=!cur.trash&&!q&&s?.s.name===DEL_SEC&&inSec(cur.sec).length>0;pb.classList.toggle('hide',!on);if(!on){delete pb.dataset.arm;pb.textContent='Alle endgültig löschen'}}
   $('#addPage').classList.toggle('hide',cur.trash);$('#tpl').classList.toggle('hide',cur.trash);
   if(!loaded){P.innerHTML='<div class="empty">Lade Seiten …</div>';return}
   let arr;
@@ -584,6 +591,7 @@ function renderLists(){
 $('#nbSel').addEventListener('change',e=>{cur.nb=e.target.value;cur.trash=false;cur.sec=nbById(cur.nb).sections[0]?.id;remember();renderLists();showPage(inSec(cur.sec).slice(-1)[0]?.id||null)});
 $('#secs').addEventListener('click',e=>{const m=e.target.closest('[data-sm]');if(m){e.stopPropagation();secMenu(m,m.dataset.sm);return}const s=e.target.closest('.sec');if(!s)return;cur.sec=s.dataset.s;cur.trash=false;$('#q').value='';remember();renderLists();showPage(inSec(cur.sec).slice(-1)[0]?.id||null)});
 $('#secs').addEventListener('dblclick',e=>{const s=e.target.closest('.sec');if(s)renameSec(s.dataset.s)});
+$('#purgeSec').addEventListener('click',e=>{const b=e.currentTarget;const l=inSec(cur.sec);if(!l.length)return;if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`Wirklich ${l.length} Seiten endgültig löschen?`;setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='Alle endgültig löschen'}},6000);return}delete b.dataset.arm;flushEditor();l.forEach(p=>killPage(p));toast(`${l.length} Seiten endgültig gelöscht`)});
 $('#trashBtn').addEventListener('click',()=>{cur.trash=true;renderLists();showPage(null)});
 $('#addSec').addEventListener('click',async()=>{const n=await ask('Neuer Abschnitt','Name, z. B. „Simulation Data Management“ oder „Recaro“');if(!n)return;const nb=nbById(cur.nb);const s={id:uid('sec'),name:n,color:PAL[nb.sections.length%PAL.length]};nb.sections.push(s);saveStruct();cur.sec=s.id;cur.trash=false;renderLists();showPage(null)});
 $('#nbMore').addEventListener('click',e=>menu(e.currentTarget,[
@@ -615,7 +623,7 @@ $('#pages').addEventListener('drop',e=>{const b=e.target.closest('.pi');if(!drag
 $('#pages').addEventListener('dragend',()=>{dragId=null;$$('.dragover,.drop').forEach(x=>x.classList.remove('dragover','drop'))});
 $('#secs').addEventListener('dragover',e=>{const s=e.target.closest('.sec');if(!dragId||!s)return;e.preventDefault();$$('.sec.drop').forEach(x=>x.classList.remove('drop'));s.classList.add('drop')});
 $('#secs').addEventListener('drop',e=>{const s=e.target.closest('.sec');if(!dragId||!s)return;e.preventDefault();movePage(pages.get(dragId),s.dataset.s);dragId=null});
-function movePage(p,secId){if(!p)return;const l=inSec(secId);p.sec=secId;p.order=(l.slice(-1)[0]?.order||0)+1;p.level=0;savePage(p);toast('Verschoben nach '+secLabel(secId))}
+function movePage(p,secId){if(!p)return;if(!isDelSec(secId))delete p.obsolete;const l=inSec(secId);p.sec=secId;p.order=(l.slice(-1)[0]?.order||0)+1;p.level=0;savePage(p);toast('Verschoben nach '+secLabel(secId))}
 
 /* =========================== Seite & Editor =========================== */
 const ed=$('#ed'),ti=$('#ptitle');let edDirty=false,saveT=null,shownUpdated=0,lastRange=null;
@@ -631,7 +639,8 @@ function showPage(id,o={}){
   renderMeta(p);
   const H=$('#hint');
   if(p.deleted){H.innerHTML='Diese Seite liegt im Papierkorb. <button class="acc" id="h-rest">Wiederherstellen</button><button class="ghost" id="h-kill">Endgültig löschen</button>';H.classList.remove('hide')}
-  else if(p.mergedInto&&pages.get(p.mergedInto)){H.innerHTML=`Diese Seite wurde in die Wissensseite „${esc(titleOf(pages.get(p.mergedInto)))}“ übernommen. <button class="ghost" id="h-go">Wissensseite öffnen</button>`;H.classList.remove('hide')}
+  else if(p.mergedInto&&pages.get(p.mergedInto)){H.innerHTML=`Diese Seite wurde in die Wissensseite „${esc(titleOf(pages.get(p.mergedInto)))}“ übernommen. <button class="ghost" id="h-go">Wissensseite öffnen</button>${isDelSec(p.sec)?'<button class="ghost" id="h-keep">Doch behalten</button>':''}`;H.classList.remove('hide')}
+  else if(p.obsolete&&isDelSec(p.sec)){H.innerHTML=`Aussortiert: ${esc(p.obsolete.reason)} <button class="ghost" id="h-keep">Doch behalten</button>`;H.classList.remove('hide')}
   else H.classList.add('hide');
   $('#hsbox').classList.toggle('hide',!p.hubspot);$('#hs-text').value=p.hubspot||'';hsCount();
   if(!o.keep&&!o.noscroll)$('#pg').scrollTop=0;
@@ -834,6 +843,7 @@ function moveDialog(p){const opts=[];struct.notebooks.forEach(nb=>nb.sections.fo
 $('#hint').addEventListener('click',e=>{const p=pages.get(cur.page);if(!p)return;
   if(e.target.id==='h-rest'){p.deleted=false;savePage(p);cur.trash=false;const r=secById(secOf(p));cur.nb=r.nb.id;cur.sec=r.s.id;renderLists();showPage(p.id)}
   if(e.target.id==='h-kill'){if(e.target.dataset.arm){killPage(p)}else{e.target.dataset.arm=1;e.target.textContent='Wirklich? Endgültig löschen'}}
+  if(e.target.id==='h-keep'){unObsolete(p);toast('Zurückverschoben nach '+secLabel(p.sec));return}
   if(e.target.id==='h-go'){const k=pages.get(p.mergedInto);const r=secById(secOf(k));cur.nb=r.nb.id;cur.sec=r.s.id;renderLists();showPage(k.id)}
 });
 function killPage(p){const ids=[...p.html.matchAll(/_blob\/([^"'\s>]+)/g)].map(m=>decodeURIComponent(m[1]));const others=live().filter(x=>x.id!==p.id).map(x=>x.html+(x.versions||[]).map(v=>v.html).join('')).join(' ');ids.forEach(id=>{if(!others.includes(encodeURIComponent(id))&&!others.includes(id))try{assets?.delete(id)}catch(e){}});pages.delete(p.id);queue(p.id,null);renderLists();showPage(null)}
@@ -912,7 +922,7 @@ function mdOf(p){const d=new DOMParser().parseFromString(san(p.html),'text/html'
 $('#b-kons').addEventListener('click',()=>{open('ov-kons')});
 $('#k-find').addEventListener('click',async e=>{
   if(!sample)return;flushEditor();const b=e.target;
-  let list=live().filter(p=>!p.mergedInto&&textOf(p).length>0);
+  let list=live().filter(p=>!p.mergedInto&&!isDelSec(p.sec)&&textOf(p).length>0);
   if($('#k-scope').value==='nb')list=list.filter(p=>secById(secOf(p))?.nb.id===cur.nb);
   if(list.length<2){$('#k-st').textContent='Es braucht mindestens zwei Seiten.';return}
   list=list.sort((a,b)=>b.updated-a.updated).slice(0,400);
@@ -960,7 +970,7 @@ ${src}`,{modelTier:'complex',onText:o=>{st.textContent=`Claude schreibt … ${o.
   let k;
   if(target){pushVersion(target,'vor Erweiterung');target.html=h;target.title=c.topic||target.title;target.src=[...new Set([...(target.src||[]),...ids])];savePage(target,true);k=target}
   else{const s=ensureSec('Wissensbasis','Themen');k={id:uid('p'),kind:'page',sec:s.id,title:c.topic,html:h,order:(inSec(s.id).slice(-1)[0]?.order||0)+1,level:0,created:Date.now(),updated:Date.now(),knowledge:true,src:ids};savePage(k,true)}
-  if($('#k-arch').checked){const a=ensureSec('Wissensbasis','Archiv (zusammengeführt)');ps.filter(p=>p!==k).forEach(p=>{p.mergedInto=k.id;p.sec=a.id;p.order=(inSec(a.id).slice(-1)[0]?.order||0)+1;savePage(p,true)})}
+  if($('#k-arch').checked){ps.filter(p=>p!==k).forEach(p=>markObsolete(p,'In die Wissensseite übernommen',k.id))}
   return k;
 }
 
@@ -968,23 +978,78 @@ ${src}`,{modelTier:'complex',onText:o=>{st.textContent=`Claude schreibt … ${o.
 let chatHist=[];
 $('#b-ask').addEventListener('click',()=>{$('#drawer').classList.toggle('hide');$('#askq').focus()});
 $('#chatX').addEventListener('click',()=>close('drawer'));
-$('#chatNew').addEventListener('click',()=>{chatHist=[];$('#chat').innerHTML='<p class="mute">Neues Gespräch. Frag los.</p>'});
+$('#chatNew').addEventListener('click',()=>{chatHist=[];$('#chat').innerHTML='<p class="mute">Neues Gespräch. Frag oder gib einen Auftrag.</p>'});
 $('#askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#askf').requestSubmit()}});
 function rank(q){const w=q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);return live().map(p=>{const t=(titleOf(p)+' '+textOf(p)).toLowerCase();let s=0;w.forEach(x=>{if(t.includes(x))s+=1+(titleOf(p).toLowerCase().includes(x)?2:0)});if(p.knowledge)s+=.5;return{p,s}}).sort((a,b)=>b.s-a.s||b.p.updated-a.p.updated).map(x=>x.p)}
 function msgEl(cls,text){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('#chat').appendChild(d);$('#chat').scrollTop=1e9;return d}
 function renderAnswer(el,t){el.innerHTML='';const parts=t.split(/\[\[Seite:([^\]]+)\]\]/g);parts.forEach((x,i)=>{if(i%2===0)el.append(x);else{const p=pages.get(x.trim());if(p){const b=document.createElement('button');b.className='ref';b.textContent=titleOf(p);b.onclick=()=>{const r=secById(secOf(p));if(p.deleted)cur.trash=true;else{cur.trash=false;cur.nb=r.nb.id;cur.sec=r.s.id}renderLists();showPage(p.id)};el.append(b)}}})}
+const ACT_RE=/<aktionen>[\s\S]*$/i;
+const txtHtml=s=>String(s||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>/^[-•*] /.test(l)?`<p>• ${linkify(l.slice(2))}</p>`:`<p>${linkify(l)}</p>`).join('');
+const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+function secByLabel(lbl){const [nbn,...rest]=String(lbl||'').split(' › ');const sn=rest.join(' › ').trim();if(!nbn||!sn)return null;return ensureSec(nbn.trim(),sn)}
+function runActions(list){const out=[];const T=window.NZ?.taskApi;
+  for(const a of (Array.isArray(list)?list:[]).slice(0,15)){try{const typ=String(a?.typ||'');
+    if(typ==='aufgabe_anlegen'&&T){const id=T.create({title:a.titel,list:a.liste,space:a.bereich,topic:a.thema,due:a.frist,remind:a.erinnern,star:a.wichtig,today:a.heute,zf:a.meg,notes:a.notiz});
+      const t=T.get(id);out.push({ok:true,txt:`Aufgabe angelegt: „${t.title}“ (${T.label(id)}${t.due?', Frist '+t.due.split('-').reverse().join('.'):''}${t.star?', ★':''})`,open:()=>T.open(id),undo:()=>T.remove(id)})}
+    else if(typ==='aufgabe_aendern'&&T){const id=String(a.id||'').replace(/^T:/,'');const prev=T.update(id,{title:a.titel,list:a.liste,topic:a.thema,due:a.frist,remind:a.erinnern,star:a.wichtig,today:a.heute,zf:a.meg,notesAppend:a.notiz_ergaenzen,done:a.erledigt});
+      if(!prev){out.push({ok:false,txt:'Aufgabe nicht gefunden.'});continue}
+      out.push({ok:true,txt:`Aufgabe geändert: „${T.get(id).title}“ (${T.label(id)})`,open:()=>T.open(id),undo:()=>T.restore(id,prev)})}
+    else if(typ==='seite_anlegen'){const s=secByLabel(a.abschnitt);const sid=s?s.id:inboxOf(struct.notebooks[0].id);const l=inSec(sid),t=Date.now();
+      const p={id:uid('p'),kind:'page',sec:sid,title:String(a.titel||'').slice(0,200),html:san(txtHtml(a.text)),order:(l.slice(-1)[0]?.order||0)+1,level:0,created:t,updated:t};savePage(p);
+      out.push({ok:true,txt:`Seite angelegt: „${titleOf(p)}“ (${secLabel(sid)})`,open:()=>NZ.openPage(p.id),undo:()=>{p.deleted=Date.now();savePage(p)}})}
+    else if(typ==='seite_ergaenzen'){const p=pages.get(String(a.id||''));if(!p||p.deleted){out.push({ok:false,txt:'Seite nicht gefunden.'});continue}
+      flushEditor();const prevHtml=p.html;pushVersion(p,'Von Claude ergänzt');p.html=san(p.html+'<hr>'+`<blockquote><b>Ergänzt</b> · ${esc(fmtD(Date.now()))}</blockquote>`+txtHtml(a.text));savePage(p);if(cur.page===p.id&&!isTasks())showPage(p.id);
+      out.push({ok:true,txt:`Seite ergänzt: „${titleOf(p)}“`,open:()=>NZ.openPage(p.id),undo:()=>{p.html=prevHtml;savePage(p);if(cur.page===p.id&&!isTasks())showPage(p.id)}})}
+    else if(typ==='seite_aussortieren'){const p=pages.get(String(a.id||''));if(!p||p.deleted){out.push({ok:false,txt:'Seite nicht gefunden.'});continue}
+      const into=a.uebernommen_in&&pages.get(String(a.uebernommen_in))?String(a.uebernommen_in):null;const prev={sec:p.sec,obsolete:p.obsolete,mergedInto:p.mergedInto,order:p.order};flushEditor();markObsolete(p,a.grund||(into?'In eine andere Seite übernommen':'Doppelt oder nicht mehr nötig'),into);renderLists();
+      out.push({ok:true,txt:`Nach „Kann gelöscht werden“ verschoben: „${titleOf(p)}“`,open:()=>NZ.openPage(p.id),undo:()=>{Object.assign(p,prev);if(!prev.obsolete)delete p.obsolete;if(!prev.mergedInto)delete p.mergedInto;savePage(p,true);renderLists()}})}
+    else if(typ==='seite_verschieben'){const p=pages.get(String(a.id||''));const s=secByLabel(a.abschnitt);if(!p||p.deleted||!s){out.push({ok:false,txt:'Seite oder Abschnitt nicht gefunden.'});continue}
+      const old=p.sec;flushEditor();movePage(p,s.id);renderLists();out.push({ok:true,txt:`Seite verschoben: „${titleOf(p)}“ → ${secLabel(s.id)}`,open:()=>NZ.openPage(p.id),undo:()=>{movePage(p,old);renderLists()}})}
+    else out.push({ok:false,txt:'Unbekannter Auftrag übersprungen.'});
+  }catch(e){out.push({ok:false,txt:'Auftrag fehlgeschlagen.'})}}
+  return out}
+function showActs(el,res){if(!res.length)return;const box=document.createElement('div');box.className='cacts';
+  res.forEach(r=>{const row=document.createElement('div');row.className='cact'+(r.ok?'':' bad');const s=document.createElement('span');s.textContent=(r.ok?'✓ ':'⚠ ')+r.txt;row.append(s);
+    if(r.open){const b=document.createElement('button');b.className='ghost';b.textContent='Öffnen';b.onclick=()=>{r.open();if(innerWidth<900)close('drawer')};row.append(b)}
+    if(r.undo){const u=document.createElement('button');u.className='ghost';u.textContent='Rückgängig';u.onclick=()=>{r.undo();s.textContent='↶ Rückgängig gemacht: '+r.txt;row.querySelectorAll('button').forEach(x=>x.remove());row.classList.add('bad')};row.append(u)}
+    box.append(row)});el.append(box);$('#chat').scrollTop=1e9}
 $('#askf').addEventListener('submit',async e=>{e.preventDefault();const q=$('#askq').value.trim();if(!q||!sample)return;$('#askq').value='';flushEditor();
   if(!chatHist.length)$('#chat').innerHTML='';msgEl('u',q);const a=msgEl('a','…');
-  const ctxPages=[];let len=0;for(const p of rank(q+' '+chatHist.slice(-2).map(h=>h.q).join(' '))){const t=textOf(p);if(len+t.length>60000&&ctxPages.length>=3)break;ctxPages.push(p);len+=Math.min(t.length,12000);if(ctxPages.length>=25)break}
-  const hist=chatHist.slice(-6).map(h=>`Frage: ${h.q}\nAntwort: ${h.a}`).join('\n\n');const tasksTxt=window.NZ?.tasksText?.()||'';
-  try{const r=await sample(`Du bist das persönliche Wissensgedächtnis eines PLM-Presales-Beraters (Siemens Teamcenter / Xcelerator). Beantworte seine Frage auf Deutsch NUR auf Basis seiner Notizen und Aufgaben unten. Sei konkret: Fakten, Namen, Zahlen, Links. Wenn die Notizen etwas nicht hergeben, sag das klar, statt zu raten – du darfst dann allgemeines Fachwissen ergänzen, aber kennzeichne es deutlich als „Allgemein, nicht aus deinen Notizen“.
-Verweise auf Seiten mit [[Seite:ID]] direkt hinter der Aussage. Kein Markdown, keine Sternchen; Aufzählungen mit "- ".
-${hist?`\nBISHERIGES GESPRÄCH:\n${hist}\n`:''}
-FRAGE: ${q}
+  const ctxPages=[];let len=0;for(const p of rank(q+' '+chatHist.slice(-2).map(h=>h.q).join(' ')).filter(p=>!isDelSec(p.sec))){const t=textOf(p);if(len+t.length>60000&&ctxPages.length>=3)break;ctxPages.push(p);len+=Math.min(t.length,12000);if(ctxPages.length>=25)break}
+  const hist=chatHist.slice(-6).map(h=>`Nutzer: ${h.q}\nDu: ${h.a}`).join('\n\n');const TAPI=window.NZ?.taskApi;const tasksTxt=window.NZ?.tasksText?.()||'';
+  const d=new Date(),iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const listsTxt=TAPI?TAPI.lists().map(l=>`${l.space==='privat'?'Privat':'Arbeit'}: ${l.name} (id ${l.id})`).join('; '):'';
+  const zfTxt=TAPI?TAPI.zf().map(z=>`${z.id} = ${z.name}`).join('; '):'';
+  try{const r=await sample(`Du bist der persönliche Assistent eines PLM-Presales-Beraters (Siemens Teamcenter / Xcelerator) in seiner App „Aufgaben & Notiz-Zentrale“. Du beantwortest Fragen aus seinen Notizen und Aufgaben UND führst Aufträge in der App aus. Antworte auf Deutsch.
 
-${tasksTxt?`AUFGABEN (offen, kürzlich erledigt, Account-Checks):\n${tasksTxt}\n\n`:''}NOTIZEN:
-${ctxPages.map(p=>`[ID ${p.id}] ${titleOf(p)} (${fmtD(p.created)}, ${secLabel(secOf(p))}${p.knowledge?', Wissensseite':''})\n${textOf(p).slice(0,12000)}`).join('\n\n')}`,{modelTier:'default',onText:o=>renderAnswer(a,o.text)});
-    const t=(r.text||'').trim();renderAnswer(a,t);chatHist.push({q,a:t.replace(/\[\[Seite:[^\]]+\]\]/g,'')})}catch(x){a.textContent=aiErr(x)}});
+FRAGEN: Antworte NUR auf Basis seiner Notizen und Aufgaben unten. Sei konkret: Fakten, Namen, Zahlen, Links. Wenn die Notizen etwas nicht hergeben, sag das klar – allgemeines Fachwissen nur deutlich gekennzeichnet als „Allgemein, nicht aus deinen Notizen“. Verweise auf Seiten mit [[Seite:ID]] direkt hinter der Aussage. Kein Markdown, keine Sternchen; Aufzählungen mit "- ".
+
+AUFTRÄGE: Will er etwas anlegen, ändern, verschieben, ergänzen oder abhaken, sag in einem kurzen Satz, was du tust, und hänge GANZ AM ENDE genau einen Block an:
+<aktionen>[ ... ]</aktionen>
+Erlaubte Einträge (JSON-Objekte):
+{"typ":"aufgabe_anlegen","titel":"…","liste":"Listenname","bereich":"arbeit|privat","thema":"Account oder Thema","frist":"YYYY-MM-DD","erinnern":"YYYY-MM-DD","wichtig":false,"heute":false,"meg":"Zielfeld-ID","notiz":"…"}
+{"typ":"aufgabe_aendern","id":"Aufgaben-ID ohne T:","titel":"…","liste":"…","thema":"…","frist":"YYYY-MM-DD","erinnern":"YYYY-MM-DD","wichtig":true,"heute":true,"meg":"…","notiz_ergaenzen":"…","erledigt":true}
+{"typ":"seite_anlegen","titel":"…","abschnitt":"Notizbuch › Abschnitt","text":"…"}
+{"typ":"seite_ergaenzen","id":"Seiten-ID","text":"…"}
+{"typ":"seite_verschieben","id":"Seiten-ID","abschnitt":"Notizbuch › Abschnitt"}
+{"typ":"seite_aussortieren","id":"Seiten-ID","grund":"kurz, z. B. doppelt zu …","uebernommen_in":"Seiten-ID der Zielseite (optional)"}
+Regeln: Lass Felder weg, die nicht gesetzt werden sollen. Niemals endgültig löschen: Doppeltes oder Überflüssiges kommt mit "seite_aussortieren" in den Abschnitt „Kann gelöscht werden“ – endgültig löscht nur der Nutzer. Beim Zusammenführen zuerst den Inhalt mit "seite_ergaenzen" in die Zielseite übernehmen (nichts weglassen: Zahlen, Namen, Links), danach die Quellseite aussortieren. Ordne neue Aufgaben so ein wie seine bestehenden ähnlichen Aufgaben (gleiche Liste, gleiches Thema; MEG-Zielfeld nur, wenn klar passend). Rechne relative Angaben („nächsten Freitag“, „in zwei Wochen“) in echte Daten um. Verwende nur IDs, Listen und Abschnitte aus den Angaben unten. Ist ein Auftrag unklar, frag nach, statt zu raten – dann kein Block. Bei reinen Fragen kein Block.
+
+Heute ist ${WD[d.getDay()]}, ${iso}.
+LISTEN: ${listsTxt}
+MEG-ZIELFELDER: ${zfTxt}
+ABSCHNITTE (Notizbuch › Abschnitt):
+${secCatalog()}
+${hist?`\nBISHERIGES GESPRÄCH:\n${hist}\n`:''}
+NACHRICHT: ${q}
+
+${TAPI?`OFFENE AUFGABEN MIT ID:\n${TAPI.catalog()}\n\n`:''}${tasksTxt?`WEITERE AUFGABEN-INFOS (kürzlich erledigt, Account-Checks):\n${tasksTxt}\n\n`:''}NOTIZEN:
+${ctxPages.map(p=>`[ID ${p.id}] ${titleOf(p)} (${fmtD(p.created)}, ${secLabel(secOf(p))}${p.knowledge?', Wissensseite':''})\n${textOf(p).slice(0,12000)}`).join('\n\n')}`,{modelTier:'default',onText:o=>renderAnswer(a,o.text.replace(ACT_RE,'').trimEnd())});
+    const full=(r.text||'').trim();const t=full.replace(ACT_RE,'').trim();renderAnswer(a,t||'Erledigt.');
+    let res=[];const m=full.match(/<aktionen>([\s\S]*?)(?:<\/aktionen>|$)/i);
+    if(m){try{let js=m[1].trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();res=runActions(JSON.parse(js))}catch(x){res=[{ok:false,txt:'Den Auftrag konnte ich nicht lesen. Bitte nochmal anders formulieren.'}]}}
+    showActs(a,res);
+    chatHist.push({q,a:t.replace(/\[\[Seite:[^\]]+\]\]/g,'')+(res.length?' [Ausgeführt: '+res.map(x=>x.txt).join('; ')+']':'')})}catch(x){a.textContent=aiErr(x)}});
 
 /* =========================== Markierungen =========================== */
 let tagRows=[];
@@ -1321,7 +1386,7 @@ function renderListT(){
 }
 function renderDetail(){
  const P=$("tpane");P.dataset.v="";
- const t=selT&&D.tasks[selT]?{id:selT,...D.tasks[selT]}:null;
+ const t=selT&&D.tasks[selT]?TA().find(x=>x.id===selT):null;
  if(!t){P.innerHTML=`<div class="empty" style="padding-top:80px"><p style="font-size:20px;color:var(--ink)">Keine Aufgabe ausgewählt</p><p>Wähle links eine Aufgabe – oder tipp oben eine neue ein. Enter genügt.</p></div>`;return}
  const page=t.pageId&&NZ.pageExists?.(t.pageId);
  P.innerHTML=`<div class="tdet" id="tdIn" data-id="${esc(t.id)}"><div class="tbar"><button class="${t.done?"ghost":"acc"}" data-chk="${esc(t.id)}">${t.done?"Wieder öffnen":"✓ Erledigt"}</button><button class="ghost" data-star="${esc(t.id)}">${t.star?"★ Wichtig – entfernen":"☆ Als wichtig markieren"}</button>${t.done?"":`<button class="ghost" data-today="${esc(t.id)}">${t.today===TODAY?"Aus Top 3 nehmen":"In die Top 3 für heute"}</button>`}<span class="grow"></span><button class="ghost" data-tdel="${esc(t.id)}" style="color:var(--acc)">Löschen</button></div>
@@ -1606,6 +1671,37 @@ NZ.tasksText=()=>{const all=TA(),op=all.filter(open).sort(sortT),from=add(TODAY,
  all.filter(t=>t.done&&t.doneAt>=from).forEach(t=>L.push(`- [erledigt ${t.doneAt}] ${t.title}${t.topic?" | "+t.topic:""}`));
  Object.values(D.checks).forEach(c=>L.push(`- [Account-Check ${c.date}] ${c.acc}: Ziel ${c.goal||"-"}; Entscheidung ${c.odone?c.odec||"-":"offen"}; Next ${c.odone?c.onext||"-":c.next||"-"}`));
  L.push(`(Heute ist ${TODAY}. MEG am ${megDate()}.)`);return L.join("\n")};
+/* ---- Schnittstelle für Claude-Aufträge (Frag dein Wissen) ---- */
+NZ.taskApi={
+ lists:()=>listsCfg().map(l=>({id:l.id,name:l.name,space:l.space})),
+ zf:()=>ZF.map(z=>({id:z.id,name:z.n})),
+ get:id=>D.tasks[id]?{...D.tasks[id]}:null,
+ label:id=>{const t=TA().find(x=>x.id===id);if(!t)return"";return `${SPACEN[t.space]||"Arbeit"} › ${inInbox(t)?"Eingang":AN[t.area]||"Eingang"}`},
+ create(o){const L=listsCfg();const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||""));
+  const want=String(o.list||o.area||"").trim().toLowerCase();let sp=o.space==="privat"?"privat":o.space==="arbeit"?"arbeit":null;
+  const hit=L.find(l=>(l.id.toLowerCase()===want||l.name.toLowerCase()===want)&&(!sp||l.space===sp));
+  if(!sp)sp=hit?hit.space:"arbeit";
+  const zf=ZF.some(z=>z.id===o.zf)?o.zf:(ZF.find(z=>z.n.toLowerCase()===String(o.zf||"").toLowerCase())?.id||"");
+  const id=uid();const t=newTask({space:sp,title:String(o.title||"Neue Aufgabe").slice(0,300),area:hit?hit.id:"inbox",topic:String(o.topic||"").slice(0,80),zf,
+   due:isD(o.due)?o.due:"",remind:isD(o.remind)?o.remind:"",star:!!o.star,today:o.today?TODAY:"",notes:String(o.notes||"")});
+  put("tasks",id,t,true);return id},
+ update(id,o){const t=D.tasks[id];if(!t)return null;const prev={...t};const p={};const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||""));
+  if(o.title)p.title=String(o.title).slice(0,300);
+  if(o.topic!=null)p.topic=String(o.topic).slice(0,80);
+  if(o.due!=null)p.due=isD(o.due)?o.due:"";
+  if(o.remind!=null)p.remind=isD(o.remind)?o.remind:"";
+  if(o.star!=null)p.star=!!o.star;
+  if(o.today!=null)p.today=o.today?TODAY:"";
+  if(o.zf!=null)p.zf=ZF.some(z=>z.id===o.zf)?o.zf:"";
+  if(o.list||o.area){const want=String(o.list||o.area).toLowerCase();const l=listsCfg().find(x=>x.id.toLowerCase()===want||x.name.toLowerCase()===want);if(l){p.area=l.id;p.space=l.space}}
+  if(o.notesAppend){p.notes=(t.notes?t.notes+"\n":"")+String(o.notesAppend);if(t.notesHtml)p.notesHtml=t.notesHtml+(NZ.san?NZ.san("<p>"+String(o.notesAppend).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>"):"")}
+  if(o.done!=null){p.done=!!o.done;p.doneAt=o.done?TODAY:""}
+  setT(id,p,true);return prev},
+ restore(id,prev){if(prev)put("tasks",id,prev,true);else del("tasks",id)},
+ remove(id){del("tasks",id)},
+ open(id){const t=TA().find(x=>x.id===id);if(!t)return;NZ.setMode?.("t");space=t.space||"arbeit";$("tspace").value=space;tv=(!inInbox(t)&&AN[t.area])?t.area:"eingang";if(t.done)tv="done";selT=id;remember();render(true);document.body.classList.remove("drawer")},
+ catalog:()=>TA().filter(open).sort(sortT).slice(0,200).map(t=>`[T:${t.id}] ${t.title} | ${SPACEN[t.space]} › ${inInbox(t)?"Eingang":AN[t.area]}${t.topic?" | "+t.topic:""}${t.due?" | Frist "+t.due:""}${t.star?" | ★":""}`).join("\n")
+};
 addEventListener("claude:export",e=>{if(isTasks())e.detail?.setRows?.("#tlistIn",T().map(t=>({Aufgabe:t.title,Bereich:AN[t.area]||"Eingang","Account/Thema":t.topic||"","MEG-Zielfeld":ZN[t.zf]||"",Frist:t.due||"",Erinnerung:t.remind||"",Wichtig:t.star?"ja":"",Status:t.done?"erledigt":"offen",Notizen:t.notes||""})))});
 let startMode="n";try{startMode=localStorage.getItem("nz-mode")||"n"}catch(e){}
 setMode(startMode);
