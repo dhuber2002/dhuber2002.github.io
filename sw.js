@@ -4,7 +4,7 @@
   2) Bilder: Seiten speichern Bilder als "/_blob/<id>". Diese Adressen leitet der Service Worker
      an Supabase Storage weiter (mit deiner Anmeldung) und speichert die Bilder zwischen.
 */
-const VERSION = 'nz-v10';
+const VERSION = 'nz-v11';
 const SHELL = ['./', './index.html', './config.js', './nz-platform.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 let auth = null;
 

@@ -277,24 +277,43 @@
   async function importFile(file, st) {
     const j = JSON.parse(await file.text());
     if (j.format !== 'nz-export-1' || !Array.isArray(j.docs)) throw new Error('Das ist keine Export-Datei der Notiz-Zentrale.');
-    const ids = Object.keys(j.assets || {}); let n = 0;
+    const retry = async (fn, tries = 3) => { let last; for (let t = 0; t < tries; t++) { try { const r = await fn(); if (r && r.error) throw r.error; return r } catch (e) { last = e; await new Promise(r => setTimeout(r, 800 * (t + 1))) } } throw last };
+    // 1) Bilder
+    const ids = Object.keys(j.assets || {}); let n = 0; const badImg = [];
     for (const id of ids) {
       st(`Bilder ${++n} von ${ids.length} …`);
-      const blob = await (await fetch(j.assets[id])).blob();
-      const { error } = await sb.storage.from('assets').upload(uid + '/' + id, blob, { contentType: blob.type || 'image/png', upsert: true });
-      if (error) throw error;
+      try {
+        const blob = await (await fetch(j.assets[id])).blob();
+        await retry(() => sb.storage.from('assets').upload(uid + '/' + id, blob, { contentType: blob.type || 'image/png', upsert: true }));
+      } catch (e) { badImg.push(id); console.warn('Bild', id, e) }
     }
+    // 2) Einträge – Seiten zuerst, Struktur/Einstellungen zuletzt, in kleinen Paketen
     const rows = j.docs.map(d => {
       const p = d.path.replace(/^data\/users\/[^/]+/, 'data/users/' + uid);
       return { owner: uid, path: p, collection: collOf(p), data: d.data, updated_at: new Date().toISOString() };
-    });
-    for (let i = 0; i < rows.length; i += 200) {
-      st(`Einträge ${Math.min(i + 200, rows.length)} von ${rows.length} …`);
-      const { error } = await sb.from('docs').upsert(rows.slice(i, i + 200), { onConflict: 'owner,path' });
-      if (error) throw error;
+    }).sort((a, b) => (a.data.kind === 'struct' || a.data.kind === 'settings' ? 1 : 0) - (b.data.kind === 'struct' || b.data.kind === 'settings' ? 1 : 0));
+    const B = 20, badRows = [];
+    for (let i = 0; i < rows.length; i += B) {
+      st(`Einträge ${Math.min(i + B, rows.length)} von ${rows.length} …`);
+      const chunk = rows.slice(i, i + B);
+      try { await retry(() => sb.from('docs').upsert(chunk, { onConflict: 'owner,path' })) }
+      catch (e) {
+        for (const r of chunk) { try { await retry(() => sb.from('docs').upsert(r, { onConflict: 'owner,path' })) } catch (e2) { badRows.push(r.path.split('/').pop() + ': ' + (e2.message || e2)) } }
+      }
     }
-    st(`Fertig ✓ ${rows.length} Einträge und ${ids.length} Bilder übernommen. Die App lädt neu …`);
-    setTimeout(() => location.reload(), 1500);
+    // 3) Kontrolle: Ist wirklich alles in der Datenbank?
+    st('Prüfe, ob alles angekommen ist …');
+    const want = new Set(rows.map(r => r.path)); const have = new Set(); let from = 0;
+    for (;;) { const { data, error } = await sb.from('docs').select('path').eq('owner', uid).range(from, from + 999); if (error) break; data.forEach(r => have.add(r.path)); if (data.length < 1000) break; from += 1000 }
+    const missing = [...want].filter(p => !have.has(p));
+    const ok = rows.length - missing.length;
+    if (missing.length || badImg.length || badRows.length) {
+      st(`Teilweise übernommen: ${ok} von ${rows.length} Einträgen, ${ids.length - badImg.length} von ${ids.length} Bildern. ` +
+        (badRows.length ? 'Fehler: ' + badRows.slice(0, 3).join(' | ') + ' ' : '') + 'Starte den Import einfach nochmal – Vorhandenes wird nur überschrieben, nichts doppelt.');
+      return;
+    }
+    st(`Fertig ✓ Alle ${rows.length} Einträge und ${ids.length} Bilder sind in der Datenbank (geprüft). Die App lädt neu …`);
+    setTimeout(() => location.reload(), 2500);
   }
 
   function injectSettings() {
