@@ -185,8 +185,19 @@
       let m = ''; try { m = (await r.json()).error } catch (e) { }
       throw { code: r.status === 429 ? 'rate_limited' : r.status === 401 ? 'not_granted' : 'error', message: m || ('HTTP ' + r.status) };
     }
-    const rd = r.body.getReader(), dec = new TextDecoder();
+    return readStream(r.body, onDelta);
+  }
+
+  // Liest die Streaming-Antwort von Claude (Server-Sent Events) und baut daraus die Inhaltsblöcke.
+  // Eine Antwort besteht aus Blöcken in fester Reihenfolge, z. B.:
+  //   [ {type:'text', text:'Ich lege die Aufgabe an.'},
+  //     {type:'tool_use', id:'toolu_…', name:'aufgabe_anlegen', input:{titel:'…'}} ]
+  // Text kommt Stück für Stück als "text_delta", die Werkzeug-Eingabe als "input_json_delta"
+  // (JSON in Teilstücken, erst am Blockende vollständig und lesbar).
+  async function readStream(stream, onDelta) {
+    const rd = stream.getReader(), dec = new TextDecoder();
     let buf = '', text = '', stop = null;
+    const blocks = [];
     for (;;) {
       const { value, done } = await rd.read(); if (done) break;
       buf += dec.decode(value, { stream: true });
@@ -196,12 +207,25 @@
         if (!line.startsWith('data:')) continue;
         const js = line.slice(5).trim(); if (!js || js === '[DONE]') continue;
         let ev; try { ev = JSON.parse(js) } catch (e) { continue }
-        if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { text += ev.delta.text; onDelta && onDelta(text, ev.delta.text) }
+        if (ev.type === 'content_block_start') {
+          const b = ev.content_block || {};
+          blocks[ev.index] = b.type === 'tool_use' ? { type: 'tool_use', id: b.id, name: b.name, json: '' }
+            : b.type === 'text' ? { type: 'text', text: '' } : null;
+        } else if (ev.type === 'content_block_delta' && ev.delta) {
+          const b = blocks[ev.index];
+          if (ev.delta.type === 'text_delta') { text += ev.delta.text; if (b) b.text += ev.delta.text; onDelta && onDelta(text, ev.delta.text) }
+          else if (ev.delta.type === 'input_json_delta' && b) b.json += ev.delta.partial_json || '';
+        } else if (ev.type === 'content_block_stop') {
+          const b = blocks[ev.index];
+          if (b && b.type === 'tool_use') { try { b.input = b.json ? JSON.parse(b.json) : {} } catch (e) { b.input = {} } delete b.json }
+        }
         else if (ev.type === 'message_delta') stop = ev.delta && ev.delta.stop_reason;
         else if (ev.type === 'error') throw { code: ev.error?.type === 'overloaded_error' ? 'rate_limited' : 'error', message: ev.error?.message || 'Claude-Fehler' };
       }
     }
-    return { text, stop };
+    // Leere Textblöcke weglassen – die API nimmt sie im nächsten Schritt nicht an.
+    const content = blocks.filter(b => b && !(b.type === 'text' && !b.text));
+    return { text, stop, content };
   }
   const blobToB64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1]); f.onerror = no; f.readAsDataURL(b) });
   async function sample(input, opts = {}) {
@@ -228,6 +252,57 @@
     return JSON.parse(t);
   };
   sample.limits = async () => ({ images: true, webSearch: false });
+
+  /*
+    sample.agent – die Agent-Schleife (Tool Use).
+
+      1. App schickt: Nachricht + Liste der Werkzeuge (tools)
+      2. Claude antwortet. stop_reason = "tool_use"  -> Claude möchte Werkzeuge benutzen
+      3. App führt jedes gewünschte Werkzeug aus (opts.runTool) …
+      4. … und schickt die Ergebnisse als "tool_result" zurück (gleiche tool_use_id!)
+      5. Weiter bei 2 – bis Claude mit stop_reason = "end_turn" fertig ist.
+
+    So kann Claude erst nachsehen (z. B. Notizen suchen), dann handeln (Aufgabe anlegen)
+    und am Ende in eigenen Worten bestätigen. maxRounds verhindert Endlosschleifen.
+
+    opts: system, tools, runTool(name, input) -> Ergebnis, onText({text}), onTool({name, input}),
+          modelTier, maxRounds
+  */
+  sample.agent = async (input, opts = {}) => {
+    if (!C.aiEnabled) throw { code: 'not_granted', message: 'KI ist noch nicht eingerichtet (config.js: aiEnabled).' };
+    const messages = typeof input === 'string' ? [{ role: 'user', content: input }] : input.map(m => ({ ...m }));
+    const tier = opts.modelTier || 'default';
+    const model = C.models[tier] || C.models.default;
+    const max_tokens = tier === 'complex' ? 12000 : tier === 'quick' ? 2000 : 6000;
+    const maxRounds = opts.maxRounds || 8;
+    let all = '';
+    for (let round = 1; round <= maxRounds; round++) {
+      const before = all;
+      const join = t => (before && t ? before + '\n\n' + t : before + t);
+      const r = await callClaude(
+        { model, max_tokens, messages, ...(opts.system ? { system: opts.system } : {}), ...(opts.tools ? { tools: opts.tools } : {}) },
+        opts.onText ? t => opts.onText({ text: join(t) }) : null
+      );
+      all = join(r.text);
+      // Claudes Antwort (Text + Werkzeugwünsche) gehört in den Verlauf, sonst versteht Claude die Ergebnisse nicht.
+      messages.push({ role: 'assistant', content: r.content.map(b => b.type === 'tool_use' ? { type: 'tool_use', id: b.id, name: b.name, input: b.input || {} } : { type: 'text', text: b.text }) });
+      if (r.stop !== 'tool_use') return { text: all, truncated: r.stop === 'max_tokens', rounds: round };
+
+      const results = [];
+      for (const b of r.content.filter(b => b.type === 'tool_use')) {
+        opts.onTool && opts.onTool({ name: b.name, input: b.input || {} });
+        let out;
+        try { out = await opts.runTool(b.name, b.input || {}) } catch (e) { out = { fehler: String(e?.message || e) } }
+        results.push({
+          type: 'tool_result', tool_use_id: b.id,
+          content: typeof out === 'string' ? out : JSON.stringify(out),
+          ...(out && typeof out === 'object' && out.fehler ? { is_error: true } : {})
+        });
+      }
+      messages.push({ role: 'user', content: results });
+    }
+    return { text: all + '\n\n(Abgebrochen: zu viele Schritte hintereinander.)', truncated: false, rounds: maxRounds };
+  };
 
   /* ------------------------------------------------------------------ Diktieren */
   function makeDictation() {

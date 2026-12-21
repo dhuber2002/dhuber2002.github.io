@@ -346,7 +346,7 @@ body.tasks.full #tlist{display:none}
 .msg{padding:10px 12px;border-radius:8px;white-space:pre-wrap;font-size:15px}
 .msg.u{background:var(--soft);justify-self:end;max-width:88%}
 .msg.a{border:1px solid var(--line)}
-.cacts{display:grid;gap:6px;margin-top:10px;white-space:normal}.cact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;border-top:1px dashed var(--line);padding-top:6px}.cact span{flex:1 1 180px}.cact.bad span{color:var(--mute)}.cact button{min-height:32px;padding:0 10px;font-size:13px}
+.csteps{display:grid;gap:2px;margin:2px 0 4px;font-size:13px;color:var(--mute)}.cacts{display:grid;gap:6px;margin-top:10px;white-space:normal}.cact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;border-top:1px dashed var(--line);padding-top:6px}.cact span{flex:1 1 180px}.cact.bad span{color:var(--mute)}.cact button{min-height:32px;padding:0 10px;font-size:13px}
 .msg .ref{min-height:30px;padding:0 8px;font-size:13px;margin:2px;background:transparent;color:var(--q);border-color:var(--q)}
 #askf{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
 #askf textarea{min-height:48px;max-height:160px;resize:none}
@@ -1066,13 +1066,13 @@ function secByLabel(lbl){const [nbn,...rest]=String(lbl||'').split(' › ');cons
 function runActions(list){const out=[];const T=window.NZ?.taskApi;const SYN={aufgabe_verschieben:'aufgabe_aendern',aufgabe_bearbeiten:'aufgabe_aendern',aufgabe_aktualisieren:'aufgabe_aendern',aufgabe_aendern:'aufgabe_aendern',aufgabe_ändern:'aufgabe_aendern',aufgabe_erledigen:'aufgabe_aendern',aufgabe_abhaken:'aufgabe_aendern'};
   for(const a of (Array.isArray(list)?list:[]).slice(0,15)){try{let typ=String(a?.typ||'');if(/erledigen|abhaken/.test(typ)&&a.erledigt==null)a.erledigt=true;typ=SYN[typ]||typ;if(a.ziel_liste&&!a.liste)a.liste=a.ziel_liste;if(a.list&&!a.liste)a.liste=a.list;
     if(typ==='aufgabe_anlegen'&&T){const id=T.create({title:a.titel,list:a.liste,space:a.bereich,topic:a.thema,due:a.frist,remind:a.erinnern,star:a.wichtig,today:a.heute,zf:a.meg,notes:a.notiz,prog:a.fortschritt});
-      const t=T.get(id);out.push({ok:true,txt:`Aufgabe angelegt: „${t.title}“ (${T.label(id)}${t.due?', Frist '+t.due.split('-').reverse().join('.'):''}${t.star?', ★':''})`,open:()=>T.open(id),undo:()=>T.remove(id)})}
+      const t=T.get(id);out.push({ok:true,id,txt:`Aufgabe angelegt: „${t.title}“ (${T.label(id)}${t.due?', Frist '+t.due.split('-').reverse().join('.'):''}${t.star?', ★':''})`,open:()=>T.open(id),undo:()=>T.remove(id)})}
     else if(typ==='aufgabe_aendern'&&T){let id=String(a.id||'').replace(/^T:/,'');if(!id||!T.get(id)){const q=a.aufgabe||a.suche||a.alter_titel;const f=T.findTask?.(q||a.titel);if(f){id=f;if(!q)a.titel=undefined}}const prev=T.update(id,{title:a.titel,list:a.liste,topic:a.thema,due:a.frist,remind:a.erinnern,star:a.wichtig,today:a.heute,zf:a.meg,notesAppend:a.notiz_ergaenzen,done:a.erledigt,prog:a.fortschritt,plogAdd:a.zwischenstand});
       if(!prev){out.push({ok:false,txt:'Aufgabe nicht gefunden.'});continue}
       out.push({ok:true,txt:`Aufgabe geändert: „${T.get(id).title}“ (${T.label(id)})`,open:()=>T.open(id),undo:()=>T.restore(id,prev)})}
     else if(typ==='seite_anlegen'){const s=secByLabel(a.abschnitt);const sid=s?s.id:inboxOf(struct.notebooks[0].id);const l=inSec(sid),t=Date.now();
       const p={id:uid('p'),kind:'page',sec:sid,title:String(a.titel||'').slice(0,200),html:san(txtHtml(a.text)),order:(l.slice(-1)[0]?.order||0)+1,level:0,created:t,updated:t};savePage(p);
-      out.push({ok:true,txt:`Seite angelegt: „${titleOf(p)}“ (${secLabel(sid)})`,open:()=>NZ.openPage(p.id),undo:()=>{p.deleted=Date.now();savePage(p)}})}
+      out.push({ok:true,id:p.id,txt:`Seite angelegt: „${titleOf(p)}“ (${secLabel(sid)})`,open:()=>NZ.openPage(p.id),undo:()=>{p.deleted=Date.now();savePage(p)}})}
     else if(typ==='seite_ergaenzen'){const p=pages.get(String(a.id||''));if(!p||p.deleted){out.push({ok:false,txt:'Seite nicht gefunden.'});continue}
       flushEditor();const prevHtml=p.html;pushVersion(p,'Von Claude ergänzt');p.html=san(p.html+'<hr>'+`<blockquote><b>Ergänzt</b> · ${esc(fmtD(Date.now()))}</blockquote>`+txtHtml(a.text));savePage(p);if(cur.page===p.id&&!isTasks())showPage(p.id);
       out.push({ok:true,txt:`Seite ergänzt: „${titleOf(p)}“`,open:()=>NZ.openPage(p.id),undo:()=>{p.html=prevHtml;savePage(p);if(cur.page===p.id&&!isTasks())showPage(p.id)}})}
@@ -1089,6 +1089,47 @@ function showActs(el,res){if(!res.length)return;const box=document.createElement
     if(r.open){const b=document.createElement('button');b.className='ghost';b.textContent='Öffnen';b.onclick=()=>{r.open();if(innerWidth<900)close('drawer')};row.append(b)}
     if(r.undo){const u=document.createElement('button');u.className='ghost';u.textContent='Rückgängig';u.onclick=()=>{r.undo();s.textContent='↶ Rückgängig gemacht: '+r.txt;row.querySelectorAll('button').forEach(x=>x.remove());row.classList.add('bad')};row.append(u)}
     box.append(row)});el.append(box);$('#chat').scrollTop=1e9}
+/* ---- Tool Use: die Werkzeuge, die Claude in „Frag dein Wissen“ benutzen darf ----
+   Jedes Werkzeug = Name + Beschreibung (wann benutzen?) + JSON-Schema (welche Felder?).
+   Claude liest Beschreibungen und Schemata wie eine Bedienungsanleitung. Gute Beschreibungen
+   sind deshalb das Wichtigste: Sie entscheiden, ob Claude das richtige Werkzeug wählt. */
+const D8={type:'string',description:'Datum im Format YYYY-MM-DD'};
+const NZ_TOOLS=[
+ {name:'notizen_suchen',description:'Durchsucht alle Notizseiten nach Stichworten und liefert bis zu 8 Treffer mit ID, Titel, Abschnitt und Textanfang. Benutzen, wenn die mitgeschickten Notizen für eine Frage nicht reichen oder du eine bestimmte Seite (z. B. für einen Kunden) finden musst.',
+  input_schema:{type:'object',properties:{suchbegriff:{type:'string',description:'Ein bis drei Stichworte, z. B. „Recaro RFI“'}},required:['suchbegriff']}},
+ {name:'seite_lesen',description:'Liefert den vollständigen Text einer Notizseite. Benutzen, wenn du für eine Antwort oder ein Zusammenführen den ganzen Inhalt brauchst.',
+  input_schema:{type:'object',properties:{id:{type:'string',description:'Seiten-ID'}},required:['id']}},
+ {name:'aufgabe_anlegen',description:'Legt eine neue Aufgabe an. Ordne sie so ein wie ähnliche bestehende Aufgaben (gleiche Liste, gleiches Thema).',
+  input_schema:{type:'object',properties:{
+   titel:{type:'string',description:'Kurz und konkret, mit Verb'},
+   liste:{type:'string',description:'Name einer Liste aus LISTEN'},
+   bereich:{type:'string',enum:['arbeit','privat']},
+   thema:{type:'string',description:'Account oder Thema, z. B. „Recaro“'},
+   frist:D8,erinnern:D8,
+   wichtig:{type:'boolean'},heute:{type:'boolean',description:'In „Mein Tag“ aufnehmen'},
+   meg:{type:'string',description:'ID eines MEG-Zielfelds, nur wenn klar passend'},
+   notiz:{type:'string'},fortschritt:{type:'integer',minimum:0,maximum:100,description:'Fortschritt in Prozent'}},required:['titel']}},
+ {name:'aufgabe_aendern',description:'Ändert eine bestehende Aufgabe: umbenennen, verschieben, Frist setzen, Notiz ergänzen oder als erledigt abhaken. Nur Felder angeben, die sich ändern sollen.',
+  input_schema:{type:'object',properties:{
+   id:{type:'string',description:'Aufgaben-ID aus OFFENE AUFGABEN (ohne „T:“)'},
+   titel:{type:'string'},liste:{type:'string',description:'Zum Verschieben: Listenname aus LISTEN (z. B. „Intern“) oder „Eingang“'},thema:{type:'string'},frist:D8,erinnern:D8,
+   wichtig:{type:'boolean'},heute:{type:'boolean'},meg:{type:'string'},
+   notiz_ergaenzen:{type:'string',description:'Text, der an die Notiz der Aufgabe angehängt wird'},
+   erledigt:{type:'boolean'},fortschritt:{type:'integer',minimum:0,maximum:100,description:'Fortschritt in Prozent'},
+   zwischenstand:{type:'string',description:'Kurzer Stand für das Fortschritts-Protokoll'}},required:['id']}},
+ {name:'seite_anlegen',description:'Legt eine neue Notizseite an.',
+  input_schema:{type:'object',properties:{titel:{type:'string'},abschnitt:{type:'string',description:'„Notizbuch › Abschnitt“ aus ABSCHNITTE'},text:{type:'string',description:'Inhalt als Klartext, Aufzählungen mit "- "'}},required:['titel','text']}},
+ {name:'seite_ergaenzen',description:'Hängt Text an eine bestehende Notizseite an (mit Versionsstand, rückgängig machbar).',
+  input_schema:{type:'object',properties:{id:{type:'string',description:'Seiten-ID'},text:{type:'string'}},required:['id','text']}},
+ {name:'seite_verschieben',description:'Verschiebt eine Notizseite in einen anderen Abschnitt.',
+  input_schema:{type:'object',properties:{id:{type:'string'},abschnitt:{type:'string',description:'„Notizbuch › Abschnitt“ aus ABSCHNITTE'}},required:['id','abschnitt']}},
+ {name:'seite_aussortieren',description:'Verschiebt eine doppelte oder überflüssige Seite in „Kann gelöscht werden“. Es gibt bewusst kein Werkzeug zum endgültigen Löschen – das macht nur der Nutzer selbst.',
+  input_schema:{type:'object',properties:{id:{type:'string'},grund:{type:'string',description:'kurz, z. B. „doppelt zu …“'},uebernommen_in:{type:'string',description:'Seiten-ID der Zielseite, falls der Inhalt übernommen wurde'}},required:['id']}}
+];
+const STEP={notizen_suchen:i=>`🔎 Sucht in deinen Notizen: „${i.suchbegriff||''}“`,
+ seite_lesen:i=>{const p=pages.get(String(i.id||''));return `📄 Liest Seite: ${p?titleOf(p):i.id}`},
+ aufgabe_anlegen:i=>`✚ Legt Aufgabe an: ${i.titel||''}`,aufgabe_aendern:i=>`✎ Ändert Aufgabe${i.erledigt?' (erledigt)':''}`,
+ seite_anlegen:i=>`✚ Legt Seite an: ${i.titel||''}`,seite_ergaenzen:()=>'✎ Ergänzt eine Seite',seite_verschieben:()=>'↪ Verschiebt eine Seite',seite_aussortieren:()=>'🗂 Sortiert eine Seite aus'};
 $('#askf').addEventListener('submit',async e=>{e.preventDefault();const q=$('#askq').value.trim();if(!q||!sample)return;$('#askq').value='';flushEditor();
   if(!chatHist.length)$('#chat').innerHTML='';msgEl('u',q);const a=msgEl('a','…');
   const ctxPages=[];let len=0;for(const p of rank(q+' '+chatHist.slice(-2).map(h=>h.q).join(' ')).filter(p=>!isDelSec(p.sec))){const t=textOf(p);if(len+t.length>60000&&ctxPages.length>=3)break;ctxPages.push(p);len+=Math.min(t.length,12000);if(ctxPages.length>=25)break}
@@ -1096,37 +1137,42 @@ $('#askf').addEventListener('submit',async e=>{e.preventDefault();const q=$('#as
   const d=new Date(),iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const listsTxt=TAPI?TAPI.lists().map(l=>`${l.space==='privat'?'Privat':'Arbeit'}: ${l.name} (id ${l.id})`).join('; '):'';
   const zfTxt=TAPI?TAPI.zf().map(z=>`${z.id} = ${z.name}`).join('; '):'';
-  try{const r=await sample(`Du bist der persönliche Assistent eines PLM-Presales-Beraters (Siemens Teamcenter / Xcelerator) in seiner App „Aufgaben & Notiz-Zentrale“. Du beantwortest Fragen aus seinen Notizen und Aufgaben UND führst Aufträge in der App aus. Antworte auf Deutsch.
+  // Tool Use: Statt eines selbstgebauten <aktionen>-Formats bekommt Claude echte Werkzeuge.
+  // Ablauf (Agent-Schleife in nz-platform.js → sample.agent): Claude wählt Werkzeug → App führt aus →
+  // Ergebnis geht an Claude zurück → Claude entscheidet den nächsten Schritt oder antwortet.
+  const steps=document.createElement('div');steps.className='csteps';a.before(steps);const res=[];
+  const runTool=async(name,inp)=>{
+    if(name==='notizen_suchen'){const s=String(inp.suchbegriff||''),w=s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);
+      const hits=rank(s).filter(p=>!isDelSec(p.sec)&&w.some(x=>(titleOf(p)+' '+textOf(p)).toLowerCase().includes(x))).slice(0,8);
+      return hits.length?hits.map(p=>`[ID ${p.id}] ${titleOf(p)} (${secLabel(secOf(p))}, ${fmtD(p.created)})\n${textOf(p).slice(0,400)}`).join('\n\n'):'Keine passenden Seiten gefunden.'}
+    if(name==='seite_lesen'){const p=pages.get(String(inp.id||''));if(!p||p.deleted)return{fehler:'Seite nicht gefunden.'};
+      return `[ID ${p.id}] ${titleOf(p)} (${secLabel(secOf(p))}, ${fmtD(p.created)})\n${textOf(p).slice(0,15000)}`}
+    // Alle ändernden Werkzeuge laufen über runActions – mit „Öffnen“ und „Rückgängig“ wie bisher.
+    const r=runActions([{...inp,typ:name}])[0]||{ok:false,txt:'Unbekanntes Werkzeug.'};res.push(r);
+    return r.ok?{ok:true,ergebnis:r.txt,...(r.id?{id:r.id}:{})}:{fehler:r.txt}};
+  const sys=`Du bist der persönliche Assistent eines PLM-Presales-Beraters (Siemens Teamcenter / Xcelerator) in seiner App „Aufgaben & Notiz-Zentrale“. Du beantwortest Fragen aus seinen Notizen und Aufgaben UND führst Aufträge in der App mit deinen Werkzeugen aus. Antworte auf Deutsch.
 
-FRAGEN: Antworte NUR auf Basis seiner Notizen und Aufgaben unten. Sei konkret: Fakten, Namen, Zahlen, Links. Wenn die Notizen etwas nicht hergeben, sag das klar – allgemeines Fachwissen nur deutlich gekennzeichnet als „Allgemein, nicht aus deinen Notizen“. Verweise auf Seiten mit [[Seite:ID]] direkt hinter der Aussage. Kein Markdown, keine Sternchen; Aufzählungen mit "- ".
+FRAGEN: Antworte NUR auf Basis seiner Notizen und Aufgaben. Sei konkret: Fakten, Namen, Zahlen, Links. Reichen die mitgeschickten Notizen nicht, such selbst mit notizen_suchen und lies passende Seiten mit seite_lesen, bevor du antwortest. Wenn die Notizen etwas nicht hergeben, sag das klar – allgemeines Fachwissen nur deutlich gekennzeichnet als „Allgemein, nicht aus deinen Notizen“. Verweise auf Seiten mit [[Seite:ID]] direkt hinter der Aussage. Kein Markdown, keine Sternchen; Aufzählungen mit "- ".
 
-AUFTRÄGE: Will er etwas anlegen, ändern, verschieben, ergänzen oder abhaken, sag in einem kurzen Satz, was du tust, und hänge GANZ AM ENDE genau einen Block an:
-<aktionen>[ ... ]</aktionen>
-Erlaubte Einträge (JSON-Objekte):
-{"typ":"aufgabe_anlegen","titel":"…","liste":"Listenname","bereich":"arbeit|privat","thema":"Account oder Thema","frist":"YYYY-MM-DD","erinnern":"YYYY-MM-DD","wichtig":false,"heute":false,"meg":"Zielfeld-ID","notiz":"…","fortschritt":0}
-{"typ":"aufgabe_aendern","id":"Aufgaben-ID ohne T:","titel":"…","liste":"…","thema":"…","frist":"YYYY-MM-DD","erinnern":"YYYY-MM-DD","wichtig":true,"heute":true,"meg":"…","notiz_ergaenzen":"…","erledigt":true,"fortschritt":0-100,"zwischenstand":"kurzer Stand für das Fortschritts-Protokoll"}
-Zum Verschieben in eine andere Liste: "aufgabe_aendern" mit "liste" = Listenname (z. B. "Intern") oder "Eingang".
-{"typ":"seite_anlegen","titel":"…","abschnitt":"Notizbuch › Abschnitt","text":"…"}
-{"typ":"seite_ergaenzen","id":"Seiten-ID","text":"…"}
-{"typ":"seite_verschieben","id":"Seiten-ID","abschnitt":"Notizbuch › Abschnitt"}
-{"typ":"seite_aussortieren","id":"Seiten-ID","grund":"kurz, z. B. doppelt zu …","uebernommen_in":"Seiten-ID der Zielseite (optional)"}
-Regeln: Lass Felder weg, die nicht gesetzt werden sollen. Niemals endgültig löschen: Doppeltes oder Überflüssiges kommt mit "seite_aussortieren" in den Abschnitt „Kann gelöscht werden“ – endgültig löscht nur der Nutzer. Beim Zusammenführen zuerst den Inhalt mit "seite_ergaenzen" in die Zielseite übernehmen (nichts weglassen: Zahlen, Namen, Links), danach die Quellseite aussortieren. Ordne neue Aufgaben so ein wie seine bestehenden ähnlichen Aufgaben (gleiche Liste, gleiches Thema; MEG-Zielfeld nur, wenn klar passend). Rechne relative Angaben („nächsten Freitag“, „in zwei Wochen“) in echte Daten um. Verwende nur IDs, Listen und Abschnitte aus den Angaben unten. Ist ein Auftrag unklar, frag nach, statt zu raten – dann kein Block. Bei reinen Fragen kein Block.
+AUFTRÄGE: Will er etwas anlegen, ändern, verschieben, ergänzen oder abhaken, benutze die passenden Werkzeuge. Sag vorher in einem kurzen Satz, was du tust, und bestätige am Ende knapp, was erledigt ist. Prüfe die Werkzeug-Ergebnisse: Ist etwas fehlgeschlagen, sag es offen. Niemals endgültig löschen: Doppeltes oder Überflüssiges kommt mit seite_aussortieren in „Kann gelöscht werden“ – endgültig löscht nur der Nutzer. Beim Zusammenführen zuerst seite_lesen, dann den Inhalt mit seite_ergaenzen in die Zielseite übernehmen (nichts weglassen: Zahlen, Namen, Links), danach die Quellseite aussortieren. Rechne relative Angaben („nächsten Freitag“, „in zwei Wochen“) in echte Daten um. Verwende nur IDs, Listen und Abschnitte, die du kennst. Ist ein Auftrag unklar, frag nach, statt zu raten. Bei reinen Fragen nichts ändern.
 
 Heute ist ${WD[d.getDay()]}, ${iso}.
 LISTEN: ${listsTxt}
 MEG-ZIELFELDER: ${zfTxt}
 ABSCHNITTE (Notizbuch › Abschnitt):
 ${secCatalog()}
-${hist?`\nBISHERIGES GESPRÄCH:\n${hist}\n`:''}
-NACHRICHT: ${q}
 
-${TAPI?`OFFENE AUFGABEN MIT ID:\n${TAPI.catalog()}\n\n`:''}${tasksTxt?`WEITERE AUFGABEN-INFOS (kürzlich erledigt, Account-Checks):\n${tasksTxt}\n\n`:''}NOTIZEN:
-${ctxPages.map(p=>`[ID ${p.id}] ${titleOf(p)} (${fmtD(p.created)}, ${secLabel(secOf(p))}${p.knowledge?', Wissensseite':''})\n${textOf(p).slice(0,12000)}`).join('\n\n')}`,{modelTier:'default',onText:o=>renderAnswer(a,o.text.replace(ACT_RE,'').trimEnd())});
-    const full=(r.text||'').trim();const t=full.replace(ACT_RE,'').trim();renderAnswer(a,t||'Erledigt.');
-    let res=[];const m=full.match(/<aktionen>([\s\S]*?)(?:<\/aktionen>|$)/i);
-    if(m){try{let js=m[1].trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();res=runActions(JSON.parse(js))}catch(x){res=[{ok:false,txt:'Den Auftrag konnte ich nicht lesen. Bitte nochmal anders formulieren.'}]}}
-    showActs(a,res);
-    chatHist.push({q,a:t.replace(/\[\[Seite:[^\]]+\]\]/g,'')+(res.length?' [Ausgeführt: '+res.map(x=>x.txt).join('; ')+']':'')})}catch(x){a.textContent=aiErr(x)}});
+${TAPI?`OFFENE AUFGABEN MIT ID:\n${TAPI.catalog()}\n\n`:''}${tasksTxt?`WEITERE AUFGABEN-INFOS (kürzlich erledigt, Account-Checks):\n${tasksTxt}\n`:''}`;
+  const msg=`${hist?`BISHERIGES GESPRÄCH:\n${hist}\n\n`:''}NACHRICHT: ${q}
+
+PASSENDE NOTIZEN (Auswahl):
+${ctxPages.map(p=>`[ID ${p.id}] ${titleOf(p)} (${fmtD(p.created)}, ${secLabel(secOf(p))}${p.knowledge?', Wissensseite':''})\n${textOf(p).slice(0,12000)}`).join('\n\n')}`;
+  try{const r=await sample.agent(msg,{system:sys,tools:NZ_TOOLS,runTool,modelTier:'default',
+      onText:o=>renderAnswer(a,o.text),
+      onTool:o=>{const l=document.createElement('div');l.textContent=(STEP[o.name]||(()=>'⚙ '+o.name))(o.input);steps.append(l);$('#chat').scrollTop=1e9}});
+    const t=(r.text||'').trim();renderAnswer(a,t||'Erledigt.');showActs(a,res);if(!steps.childElementCount)steps.remove();
+    chatHist.push({q,a:t.replace(/\[\[Seite:[^\]]+\]\]/g,'')+(res.length?' [Ausgeführt: '+res.map(x=>x.txt).join('; ')+']':'')})}
+  catch(x){if(!steps.childElementCount)steps.remove();a.textContent=aiErr(x);showActs(a,res)}});
 
 /* =========================== Markierungen =========================== */
 let tagRows=[];

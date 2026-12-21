@@ -15,12 +15,21 @@ UI-Sprache ist **Deutsch** (du-Form). Antworte Daniel auf Deutsch.
     (`owner, path, collection, data jsonb`). Aktualisierung per Realtime + beim Wiederöffnen.
   - `assets`: Upload nach Storage-Bucket `assets` unter `<uid>/<id>`; HTML referenziert `/_blob/<id>`.
   - `sample`: Claude über Edge Function `claude` (Streaming-SSE), nur wenn `aiEnabled` in `config.js`.
+    `sample.agent(msg, {system, tools, runTool, onText, onTool})` = Agent-Schleife mit echtem Tool Use:
+    Claude antwortet mit `tool_use`-Blöcken, die App führt sie aus und schickt `tool_result` zurück,
+    bis `stop_reason` nicht mehr `tool_use` ist (max. 8 Runden).
   - `dictation` (Web Speech API, de-DE), `downloads`, `user`.
   - Anmeldemaske (E-Mail + Passwort, keine Registrierung), Import der Export-Datei, Abmelden.
   - Startet die App-Skripte erst nach erfolgreicher Anmeldung.
 - `sw.js` – Service Worker: App-Shell network-first; `/_blob/<id>` → Supabase Storage mit Nutzer-Token.
 - `supabase/setup.sql` – Tabelle, RLS (owner = auth.uid()), Realtime, Bucket + Storage-Policies.
-- `supabase/functions/claude/index.ts` – Proxy zur Claude API; Secret `ANTHROPIC_API_KEY`.
+- `supabase/functions/claude/index.ts` – Proxy zur Claude API; Secret `ANTHROPIC_API_KEY`. Reicht `tools`/`tool_choice`
+  durch. Änderungen hier müssen in Supabase neu bereitgestellt werden (Editor › Deploy), GitHub allein reicht nicht.
+
+## Tool Use in „Frag dein Wissen“
+- Werkzeuge stehen in `index.html` in `NZ_TOOLS` (Name, Beschreibung, JSON-Schema); Anzeige der Schritte über `STEP`.
+- Lesende Werkzeuge: `notizen_suchen`, `seite_lesen`. Ändernde laufen über `runActions` (mit Öffnen/Rückgängig).
+- Bewusst kein Werkzeug zum endgültigen Löschen.
 
 ## Datenpfade (in `docs.path`)
 - Notizen: `data/users/<uid>/<id>` (`kind: page | struct | settings`)

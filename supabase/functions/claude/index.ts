@@ -34,10 +34,15 @@ Deno.serve(async (req) => {
   if (!key) return json(500, { error: "ANTHROPIC_API_KEY fehlt (Supabase › Edge Functions › Secrets)" });
 
   // 2) Anfrage prüfen
-  let body: { model?: string; max_tokens?: number; messages?: unknown; system?: string };
+  let body: { model?: string; max_tokens?: number; messages?: unknown; system?: string; tools?: unknown; tool_choice?: unknown };
   try { body = await req.json(); } catch { return json(400, { error: "Ungültige Anfrage" }); }
   const model = ALLOWED_MODELS.includes(String(body.model)) ? String(body.model) : ALLOWED_MODELS[1];
   if (!Array.isArray(body.messages)) return json(400, { error: "messages fehlt" });
+
+  // Tool Use: Die App beschreibt Claude ihre Werkzeuge (Name, Beschreibung, JSON-Schema).
+  // Claude führt sie NICHT selbst aus – es antwortet mit einem "tool_use"-Block, die App führt
+  // das Werkzeug aus und schickt das Ergebnis als "tool_result" zurück. Hier wird nur durchgereicht.
+  const tools = Array.isArray(body.tools) ? body.tools.slice(0, 20) : [];
 
   // 3) An Claude weiterleiten (Streaming)
   const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -48,6 +53,8 @@ Deno.serve(async (req) => {
       max_tokens: Math.min(Number(body.max_tokens) || 4000, MAX_TOKENS),
       messages: body.messages,
       ...(body.system ? { system: body.system } : {}),
+      ...(tools.length ? { tools } : {}),
+      ...(tools.length && body.tool_choice ? { tool_choice: body.tool_choice } : {}),
       stream: true,
     }),
   });
