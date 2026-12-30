@@ -26,6 +26,15 @@ Deno.serve(async (req) => {
   if (!userRes.ok) return json(401, { error: "Nicht angemeldet" });
   const user = await userRes.json();
 
+  // Zugänge verbundener Programme (z. B. Claude über den MCP-Server) tragen eine client_id.
+  // Sie dürfen nur lesen und hier kein API-Guthaben verbrauchen. Supabase hat das Token oben
+  // schon geprüft, hier wird nur noch nachgesehen, für wen es ausgestellt ist.
+  try {
+    const teil = auth.replace(/^Bearer\s+/i, "").split(".")[1];
+    const angaben = JSON.parse(atob(teil.replace(/-/g, "+").replace(/_/g, "/")));
+    if (angaben.client_id) return json(403, { error: "Kein Zugriff für verbundene Programme" });
+  } catch { return json(401, { error: "Nicht angemeldet" }); }
+
   // Optional: nur bestimmte E-Mail-Adressen zulassen (Secret ALLOWED_EMAILS, kommagetrennt)
   const allowed = (Deno.env.get("ALLOWED_EMAILS") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   if (allowed.length && !allowed.includes(String(user.email ?? "").toLowerCase())) return json(403, { error: "Kein Zugriff" });
