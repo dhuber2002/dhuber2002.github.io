@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Zugriff erlauben – Notiz-Zentrale</title>
+<!--
+  Zustimmungsseite für den MCP-Server.
+  Supabase schickt dich hierher, wenn sich ein Programm (z. B. Claude) mit deiner Notiz-Zentrale
+  verbinden möchte. Erst wenn du hier „Erlauben“ klickst, bekommt es Zugriff.
+  Ist eine eigene Datei, damit index.html und nz-platform.js unverändert bleiben.
+-->
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:#141414;color:#ece8e2;font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif}
+  main{width:min(440px,100%);display:grid;gap:14px}
+  .bar{height:4px;width:64px;background:#c8371e;border-radius:2px}
+  h1{font-size:28px;line-height:1.15;margin:0}
+  p{margin:0}
+  .leise{color:#b9b2a8;font-size:14px}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:14px;border:1px solid #4a443d;border-radius:6px;background:#211e1b}
+  dt{color:#b9b2a8}
+  dd{margin:0;overflow-wrap:anywhere}
+  .warn{padding:12px 14px;border:1px solid #c8371e;border-radius:6px}
+  form,.knoepfe{display:grid;gap:12px}
+  .knoepfe{grid-template-columns:1fr 1fr}
+  label{font-size:13px;color:#b9b2a8}
+  input{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:6px;border:1px solid #4a443d;background:#211e1b;color:#ece8e2}
+  button{font:inherit;font-weight:600;min-height:46px;border-radius:6px;border:1px solid #4a443d;background:transparent;color:#ece8e2;cursor:pointer}
+  button.haupt{background:#c8371e;border-color:#c8371e;color:#fff}
+  button:disabled{opacity:.6;cursor:default}
+  :focus-visible{outline:2px solid #ffb4a5;outline-offset:2px}
+  .err{color:#ffb4a5}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"></div>
+  <h1 id="titel">Zugriff erlauben?</h1>
+  <p id="status" role="status">Lade …</p>
+
+  <form id="login" hidden autocomplete="on">
+    <div><label for="mail">E-Mail</label><input id="mail" type="email" autocomplete="username" required></div>
+    <div><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <button class="haupt" type="submit">Anmelden</button>
+  </form>
+
+  <section id="frage" hidden style="display:grid;gap:14px">
+    <dl>
+      <dt>Programm</dt><dd id="prog"></dd>
+      <dt>Rückkehr zu</dt><dd id="ziel"></dd>
+      <dt>Dein Konto</dt><dd id="konto"></dd>
+    </dl>
+    <p class="warn" id="warnung" hidden></p>
+    <p>Das Programm kann danach deine Aufgaben und Notizen lesen. Erlaube das nur, wenn du die Verbindung gerade selbst gestartet hast.</p>
+    <div class="knoepfe"><button id="nein" type="button">Ablehnen</button><button id="ja" type="button" class="haupt">Erlauben</button></div>
+  </section>
+  <p class="err" id="err" role="alert"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(async () => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const C = window.NZ_CONFIG;
+  const ERWARTET = 'claude.ai';   // Nur für diese Adresse gibt es keinen Warnhinweis.
+  // Nutzt dieselbe Anmeldung wie die App (gleiche Adresse, gleicher Speicher).
+  const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  const id = new URLSearchParams(location.search).get('authorization_id');
+  const status = t => { $('status').textContent = t || ''; $('status').hidden = !t };
+  const fehler = e => { status(''); $('err').textContent = typeof e === 'string' ? e : 'Das hat nicht geklappt: ' + (e?.message || e) };
+
+  if (!id) return fehler('Diese Seite wird nur gebraucht, wenn du ein Programm wie Claude mit deiner Notiz-Zentrale verbindest. Starte die Verbindung bitte dort.');
+
+  async function zeigeFrage() {
+    status('Lade Anfrage …');
+    const { data: { user }, error: ue } = await sb.auth.getUser();
+    if (ue || !user) { status('Bitte melde dich zuerst an.'); $('login').hidden = false; return }
+    const { data, error } = await sb.auth.oauth.getAuthorizationDetails(id);
+    if (error) return fehler('Die Anfrage ist abgelaufen oder ungültig. Starte die Verbindung bitte neu. (' + error.message + ')');
+    if (!data.authorization_id) { location.assign(data.redirect_url); return }   // schon früher erlaubt
+    let host = data.redirect_uri || data.redirect_url || ''; try { host = new URL(host).host } catch (e) { }
+    $('prog').textContent = data.client?.name || 'Unbekannt';
+    $('ziel').textContent = host;
+    $('konto').textContent = user.email || '';
+    if (host !== ERWARTET) { $('warnung').textContent = 'Achtung: Diese Anfrage kommt nicht von ' + ERWARTET + '. Lehne sie ab, wenn du sie nicht selbst eingerichtet hast.'; $('warnung').hidden = false }
+    status(''); $('frage').hidden = false;
+  }
+
+  async function antworte(ja) {
+    $('ja').disabled = $('nein').disabled = true; $('err').textContent = '';
+    const o = sb.auth.oauth;
+    const { data, error } = await (ja ? o.approveAuthorization(id, { skipBrowserRedirect: true }) : o.denyAuthorization(id, { skipBrowserRedirect: true }));
+    if (error) { $('ja').disabled = $('nein').disabled = false; return fehler(error) }
+    status(ja ? 'Erlaubt. Du wirst zurückgeleitet …' : 'Abgelehnt. Du wirst zurückgeleitet …');
+    location.assign(data.redirect_url);
+  }
+  $('ja').addEventListener('click', () => antworte(true).catch(fehler));
+  $('nein').addEventListener('click', () => antworte(false).catch(fehler));
+  $('login').addEventListener('submit', async e => {
+    e.preventDefault(); $('err').textContent = '';
+    const b = e.target.querySelector('button'); b.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $('mail').value.trim(), password: $('pw').value });
+    b.disabled = false;
+    if (error) return fehler(error.message === 'Invalid login credentials' ? 'E-Mail oder Passwort stimmt nicht.' : error);
+    $('login').hidden = true; zeigeFrage().catch(fehler);
+  });
+  zeigeFrage().catch(fehler);
+})();
+</script>
+</body>
+</html>
